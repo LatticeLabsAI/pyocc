@@ -32,7 +32,7 @@ pytest --cov=pyocc tests/                           # coverage
 
 ruff check src tests   # lint + import order (add --fix to sort imports)
 black src tests        # format (line length 100)
-pymarkdown scan README.md docs examples   # markdown lint (rules in pyproject)
+git ls-files '*.md' | xargs pymarkdown scan   # markdown lint (rules in pyproject)
 mypy src/pyocc         # type check (lenient; OCC.* ignored)
 ```
 

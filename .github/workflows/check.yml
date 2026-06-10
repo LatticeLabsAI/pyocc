@@ -46,7 +46,9 @@ jobs:
         run: black --check src tests examples
 
       - name: Markdown lint (PyMarkdown)
-        run: python -m pymarkdown scan README.md CLAUDE.md CONTRIBUTING.md docs examples
+        # Scan exactly the git-tracked markdown so ignored files (e.g. a local
+        # CLAUDE.md) are never referenced and can't break the run.
+        run: git ls-files '*.md' | xargs python -m pymarkdown scan
 
       # mypy stays informational for now: the OCC-heavy code carries type debt
       # and the project's mypy config is intentionally lenient.
