@@ -3,9 +3,10 @@ Plane class for parametric CAD operations.
 """
 
 from typing import Optional
-from OCC.Core.gp import gp_Pln, gp_Ax3, gp_Pnt, gp_Dir, gp_Vec, gp_Trsf, gp_Ax1
-from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_Transform
+
 import numpy as np
+from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_Transform
+from OCC.Core.gp import gp_Ax1, gp_Dir, gp_Pln, gp_Pnt, gp_Trsf, gp_Vec
 
 from .shape import Shape
 
@@ -97,10 +98,10 @@ class Plane(Shape):
     def _extract_gp_pln_from_shape(shape):
         """Extract a gp_Pln from a planar face shape."""
         from OCC.Core.BRep import BRep_Tool
-        from OCC.Core.Geom import Handle_Geom_Plane  # type: ignore
-        from OCC.Core.TopoDS import topods
-        from OCC.Core.GeomAbs import GeomAbs_Plane
         from OCC.Core.BRepAdaptor import BRepAdaptor_Surface
+        from OCC.Core.Geom import Handle_Geom_Plane  # type: ignore
+        from OCC.Core.GeomAbs import GeomAbs_Plane
+        from OCC.Core.TopoDS import topods
 
         face = topods.Face(shape)
         surf = BRep_Tool.Surface(face)
@@ -112,7 +113,9 @@ class Plane(Shape):
             raise RuntimeError("Failed to extract Geom_Plane from surface")
         return geom_plane_handle.Pln()
 
-    def rotate_about_axis(self, axis_point: tuple, axis_direction: tuple, angle_degrees: float) -> "Plane":
+    def rotate_about_axis(
+        self, axis_point: tuple, axis_direction: tuple, angle_degrees: float
+    ) -> "Plane":
         """
         Rotate the plane about an arbitrary axis.
         """
@@ -122,6 +125,7 @@ class Plane(Shape):
         trsf = gp_Trsf()
         trsf.SetRotation(rotation_axis, np.radians(angle_degrees))
         from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeFace
+
         # Make a face from the plane
         face = BRepBuilderAPI_MakeFace(self.plane, -1e3, 1e3, -1e3, 1e3).Face()
         transformer = BRepBuilderAPI_Transform(face, trsf)
@@ -175,6 +179,7 @@ class Plane(Shape):
         vec = gp_Vec(translation[0], translation[1], translation[2])
         trsf.SetTranslation(vec)
         from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeFace
+
         face = BRepBuilderAPI_MakeFace(self.plane, -1e3, 1e3, -1e3, 1e3).Face()
         transformer = BRepBuilderAPI_Transform(face, trsf)
         if not transformer.IsDone():
@@ -183,7 +188,9 @@ class Plane(Shape):
         new_gp_pln = self._extract_gp_pln_from_shape(transformed_shape)
         return Plane(plane=new_gp_pln)
 
-    def transform(self, translation: Optional[tuple] = None, rotation_matrix: Optional[np.ndarray] = None) -> "Plane":
+    def transform(
+        self, translation: Optional[tuple] = None, rotation_matrix: Optional[np.ndarray] = None
+    ) -> "Plane":
         """
         Transform the plane with translation and/or rotation.
         """
@@ -191,11 +198,13 @@ class Plane(Shape):
         if rotation_matrix is not None:
             angle = np.arccos((np.trace(rotation_matrix) - 1) / 2)
             if abs(angle) > 1e-6:
-                axis = np.array([
-                    rotation_matrix[2, 1] - rotation_matrix[1, 2],
-                    rotation_matrix[0, 2] - rotation_matrix[2, 0],
-                    rotation_matrix[1, 0] - rotation_matrix[0, 1],
-                ])
+                axis = np.array(
+                    [
+                        rotation_matrix[2, 1] - rotation_matrix[1, 2],
+                        rotation_matrix[0, 2] - rotation_matrix[2, 0],
+                        rotation_matrix[1, 0] - rotation_matrix[0, 1],
+                    ]
+                )
                 axis = axis / np.linalg.norm(axis)
                 rot_axis = gp_Ax1(gp_Pnt(0, 0, 0), gp_Dir(axis[0], axis[1], axis[2]))
                 rot_trsf = gp_Trsf()
@@ -207,6 +216,7 @@ class Plane(Shape):
             trans_trsf.SetTranslation(vec)
             trsf.Multiply(trans_trsf)
         from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeFace
+
         face = BRepBuilderAPI_MakeFace(self.plane, -1e3, 1e3, -1e3, 1e3).Face()
         transformer = BRepBuilderAPI_Transform(face, trsf)
         if not transformer.IsDone():
@@ -260,11 +270,11 @@ class Plane(Shape):
         """
         if distance == 0:
             return Plane(origin=self.origin, normal=self.normal)
-        
+
         # Calculate new origin by moving along normal direction
         normal_vec = np.array(self.normal)
         origin_vec = np.array(self.origin)
         offset_vec = distance * normal_vec
         new_origin = origin_vec + offset_vec
-        
+
         return Plane(origin=tuple(new_origin), normal=self.normal)

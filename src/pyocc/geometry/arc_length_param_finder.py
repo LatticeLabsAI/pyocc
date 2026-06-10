@@ -5,10 +5,10 @@ This module provides functionality to compute parameter values along curves
 that provide equal arc-length spacing, which is useful for uniform sampling
 along geometrically complex curves.
 """
-import numpy as np
-from typing import List, Optional, Union
 
-from .interval import Interval
+from typing import List
+
+import numpy as np
 
 
 class ArcLengthParamFinder:
@@ -20,7 +20,15 @@ class ArcLengthParamFinder:
     spacing along the curve.
     """
 
-    def __init__(self, edge_or_points=None, us=None, edge=None, points=None, num_arc_length_samples=100, tolerance=1e-6):
+    def __init__(
+        self,
+        edge_or_points=None,
+        us=None,
+        edge=None,
+        points=None,
+        num_arc_length_samples=1000,
+        tolerance=1e-6,
+    ):
         """
         Create a class to generate arc-length parameters.
 
@@ -34,7 +42,7 @@ class ArcLengthParamFinder:
         """
         # Handle backward compatibility: if first argument is provided
         if edge_or_points is not None:
-            if hasattr(edge_or_points, 'point'):  # Looks like an Edge object
+            if hasattr(edge_or_points, "point"):  # Looks like an Edge object
                 edge = edge_or_points
             else:  # Assume it's points
                 points = edge_or_points
@@ -50,7 +58,9 @@ class ArcLengthParamFinder:
         else:
             # This code could be expanded to sample from surface iso-parametric lines
             if points is None or us is None:
-                raise ValueError("Either edge must be provided, or both points and us must be provided")
+                raise ValueError(
+                    "Either edge must be provided, or both points and us must be provided"
+                )
 
             self.points = np.array(points) if not isinstance(points, np.ndarray) else points
             self.us = np.array(us) if not isinstance(us, np.ndarray) else us
@@ -116,7 +126,9 @@ class ArcLengthParamFinder:
                 u_param = self.us[-1]
             else:
                 # Normal interpolation case
-                arc_length_index -= 1  # searchsorted gives us the insertion point, we want the left boundary
+                arc_length_index -= (
+                    1  # searchsorted gives us the insertion point, we want the left boundary
+                )
 
                 u_low = self.us[arc_length_index]
                 u_high = self.us[arc_length_index + 1]
@@ -130,7 +142,9 @@ class ArcLengthParamFinder:
                 else:
                     position_in_interval = (desired_arc_length_fraction - frac_low) / d_frac
                     position_in_interval = np.clip(position_in_interval, 0.0, 1.0)  # Clamp to [0,1]
-                    u_param = u_low + position_in_interval * (u_high - u_low)  # Direct interpolation (faster)
+                    u_param = u_low + position_in_interval * (
+                        u_high - u_low
+                    )  # Direct interpolation (faster)
 
             arc_length_params.append(u_param)
 
@@ -160,7 +174,7 @@ class ArcLengthParamFinder:
             self.points = np.array(self.points)
             self.us = np.array(self.us)
 
-        except Exception as e:
+        except Exception:
             self.good = False
             self.points = None
             self.us = None
@@ -179,7 +193,7 @@ class ArcLengthParamFinder:
             return True
 
         for i in range(1, len(us)):
-            if us[i] < us[i-1]:
+            if us[i] < us[i - 1]:
                 return False
         return True
 
@@ -247,7 +261,7 @@ class ArcLengthParamFinder:
 
         # Calculate arc length up to idx-1
         if idx > 1:
-            point_diffs = self.points[1:idx] - self.points[:idx-1]
+            point_diffs = self.points[1:idx] - self.points[: idx - 1]
             lengths = np.linalg.norm(point_diffs, axis=1)
             arc_length_to_segment = np.sum(lengths)
         else:

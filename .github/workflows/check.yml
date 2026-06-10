@@ -1,0 +1,64 @@
+name: Checks
+
+# Lint, type-check, and test on every push to main and every pull request.
+# pythonocc-core (the OpenCASCADE bindings) is only distributed via conda-forge,
+# so CI provisions the environment with micromamba from environment.yml rather
+# than pip.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint, type-check & test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        # Login shell so the micromamba-activated environment is on PATH.
+        shell: bash -el {0}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Provision conda environment (pythonocc-core is conda-only)
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: environment.yml
+          cache-environment: true
+
+      - name: Install pyocc (editable)
+        run: pip install -e .
+
+      # Lint and format are hard gates: ruff (which also enforces import order
+      # via its black-compatible isort) and black must both be clean.
+      - name: Ruff (lint + import order)
+        run: ruff check src tests examples
+
+      - name: Black (format check)
+        run: black --check src tests examples
+
+      - name: Markdown lint (PyMarkdown)
+        run: python -m pymarkdown scan README.md CLAUDE.md CONTRIBUTING.md docs examples
+
+      # mypy stays informational for now: the OCC-heavy code carries type debt
+      # and the project's mypy config is intentionally lenient.
+      - name: mypy (type check)
+        run: mypy src/pyocc
+        continue-on-error: true
+
+      - name: Install Xvfb (virtual display for offscreen-render tests)
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+
+      # Run under a virtual framebuffer so the OpenCASCADE offscreen renderer can
+      # create a GL context — this lets the viewer/render_multiview tests actually
+      # execute instead of skipping for lack of a display.
+      - name: Pytest (gate)
+        run: xvfb-run -a pytest

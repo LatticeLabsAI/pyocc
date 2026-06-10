@@ -14,8 +14,9 @@ NOTE:
     to check if an oriented edge is used by a wire and known to the entity mapper.
 """
 
-import numpy as np
 from collections import defaultdict
+
+import numpy as np
 
 
 class EntityMapper:
@@ -53,13 +54,19 @@ class EntityMapper:
         self.shape_id_counter = 0
 
         # Property storage
-        self.vertex_properties = defaultdict(lambda: defaultdict(dict))  # shape_id -> vertex_id -> property_name -> value
+        self.vertex_properties = defaultdict(
+            lambda: defaultdict(dict)
+        )  # shape_id -> vertex_id -> property_name -> value
         self.edge_properties = defaultdict(lambda: defaultdict(dict))
         self.face_properties = defaultdict(lambda: defaultdict(dict))
 
         # Connectivity data
-        self.vertex_edge_connectivity = defaultdict(lambda: defaultdict(list))  # shape_id -> vertex_id -> [edge_ids]
-        self.edge_face_connectivity = defaultdict(lambda: defaultdict(list))    # shape_id -> edge_id -> [face_ids]
+        self.vertex_edge_connectivity = defaultdict(
+            lambda: defaultdict(list)
+        )  # shape_id -> vertex_id -> [edge_ids]
+        self.edge_face_connectivity = defaultdict(
+            lambda: defaultdict(list)
+        )  # shape_id -> edge_id -> [face_ids]
 
         # Build the index lookup tables if solid is provided
         if solid is not None:
@@ -303,7 +310,9 @@ class EntityMapper:
 
     def get_vertex_properties_batch(self, shape_id, vertex_ids, property_name):
         """Get properties for multiple vertices"""
-        return [self.get_vertex_property(shape_id, vertex_id, property_name) for vertex_id in vertex_ids]
+        return [
+            self.get_vertex_property(shape_id, vertex_id, property_name) for vertex_id in vertex_ids
+        ]
 
     # Geometric data access
     def get_vertex_positions(self, shape_id):
@@ -360,18 +369,24 @@ class EntityMapper:
     def serialize(self):
         """Serialize mapper state to dictionary"""
         return {
-            'vertex_properties': dict(self.vertex_properties),
-            'edge_properties': dict(self.edge_properties),
-            'face_properties': dict(self.face_properties),
-            'shape_id_counter': self.shape_id_counter
+            "vertex_properties": dict(self.vertex_properties),
+            "edge_properties": dict(self.edge_properties),
+            "face_properties": dict(self.face_properties),
+            "shape_id_counter": self.shape_id_counter,
         }
 
     def deserialize(self, data):
         """Deserialize mapper state from dictionary"""
-        self.vertex_properties = defaultdict(lambda: defaultdict(dict), data.get('vertex_properties', {}))
-        self.edge_properties = defaultdict(lambda: defaultdict(dict), data.get('edge_properties', {}))
-        self.face_properties = defaultdict(lambda: defaultdict(dict), data.get('face_properties', {}))
-        self.shape_id_counter = data.get('shape_id_counter', 0)
+        self.vertex_properties = defaultdict(
+            lambda: defaultdict(dict), data.get("vertex_properties", {})
+        )
+        self.edge_properties = defaultdict(
+            lambda: defaultdict(dict), data.get("edge_properties", {})
+        )
+        self.face_properties = defaultdict(
+            lambda: defaultdict(dict), data.get("face_properties", {})
+        )
+        self.shape_id_counter = data.get("shape_id_counter", 0)
 
     # Alternative naming for serialization methods
     def to_dict(self):
@@ -388,13 +403,17 @@ class EntityMapper:
         """Get hash value for an entity based on geometric properties"""
         try:
             # For vertices, use geometric coordinates
-            if hasattr(ent, 'point'):
+            if hasattr(ent, "point"):
                 coords = ent.point()
                 rounded_coords = tuple(np.round(coords, decimals=12))
                 return hash(rounded_coords)
 
             # For edges, use start and end points plus length
-            elif hasattr(ent, 'start_vertex') and hasattr(ent, 'end_vertex') and hasattr(ent, 'length'):
+            elif (
+                hasattr(ent, "start_vertex")
+                and hasattr(ent, "end_vertex")
+                and hasattr(ent, "length")
+            ):
                 try:
                     start_pt = ent.start_vertex().point()
                     end_pt = ent.end_vertex().point()
@@ -415,11 +434,16 @@ class EntityMapper:
                     midpoint_rounded = tuple(np.round(midpoint, decimals=12))
 
                     # Create a tuple combining all geometric properties to ensure uniqueness
-                    edge_properties = (start_rounded, end_rounded, direction_rounded,
-                                     midpoint_rounded, length_rounded)
+                    edge_properties = (
+                        start_rounded,
+                        end_rounded,
+                        direction_rounded,
+                        midpoint_rounded,
+                        length_rounded,
+                    )
 
                     return hash(edge_properties)
-                except Exception as e:
+                except Exception:
                     # If geometric methods fail, use the actual underlying OCC shape's address
                     # This should be more consistent than Python wrapper object addresses
                     try:
@@ -427,11 +451,11 @@ class EntityMapper:
                         # Use the TShape's address which should be consistent for the same geometric shape
                         tshape_addr = occ_shape.TShape().__repr__()
                         return hash(tshape_addr)
-                    except:
+                    except Exception:
                         return hash(str(ent))
 
             # For faces, use center of mass and area
-            elif hasattr(ent, 'center_of_mass') and hasattr(ent, 'area'):
+            elif hasattr(ent, "center_of_mass") and hasattr(ent, "area"):
                 try:
                     center = ent.center_of_mass()
                     area = ent.area()
@@ -440,13 +464,13 @@ class EntityMapper:
                     area_rounded = round(area, 12)
 
                     return hash((center_rounded, area_rounded))
-                except:
+                except Exception:
                     # Fallback for faces that can't compute center/area
                     try:
                         occ_shape = ent.topods_shape()
                         tshape_addr = occ_shape.TShape().__repr__()
                         return hash(tshape_addr)
-                    except:
+                    except Exception:
                         return hash(str(ent))
 
             # Fallback: use TShape address for consistency
@@ -454,7 +478,7 @@ class EntityMapper:
                 occ_shape = ent.topods_shape()
                 tshape_addr = occ_shape.TShape().__repr__()
                 return hash(tshape_addr)
-            except:
+            except Exception:
                 return hash(str(ent))
 
         except (AttributeError, Exception):
@@ -549,25 +573,27 @@ class EntityMapper:
 
             for edge_idx, edge in enumerate(edges):
                 try:
-                    if (edge.start_vertex().point() == vertex.point()).all() or \
-                       (edge.end_vertex().point() == vertex.point()).all():
+                    if (edge.start_vertex().point() == vertex.point()).all() or (
+                        edge.end_vertex().point() == vertex.point()
+                    ).all():
                         edge_id = self.edge_index(edge)
                         connected_edges.append(edge_id)
-                except:
+                except Exception:
                     # Fallback comparison
                     start_point = edge.start_vertex().point()
                     end_point = edge.end_vertex().point()
                     vertex_point = vertex.point()
 
-                    if (np.allclose(start_point, vertex_point) or
-                        np.allclose(end_point, vertex_point)):
+                    if np.allclose(start_point, vertex_point) or np.allclose(
+                        end_point, vertex_point
+                    ):
                         edge_id = self.edge_index(edge)
                         connected_edges.append(edge_id)
 
             self.vertex_edge_connectivity[shape_id][vertex_id] = connected_edges
 
         # Build edge-face connectivity using the mixins
-        if hasattr(solid, 'faces_from_edge'):
+        if hasattr(solid, "faces_from_edge"):
             for edge_idx, edge in enumerate(edges):
                 edge_id = self.edge_index(edge)
                 adjacent_faces = []
@@ -577,7 +603,7 @@ class EntityMapper:
                     for face in edge_faces:
                         face_id = self.face_index(face)
                         adjacent_faces.append(face_id)
-                except:
+                except Exception:
                     # Fallback: find faces manually
                     for face_idx, face in enumerate(faces):
                         try:
@@ -588,7 +614,7 @@ class EntityMapper:
                                     if face_id not in adjacent_faces:
                                         adjacent_faces.append(face_id)
                                     break
-                        except:
+                        except Exception:
                             pass
 
                 self.edge_face_connectivity[shape_id][edge_id] = adjacent_faces

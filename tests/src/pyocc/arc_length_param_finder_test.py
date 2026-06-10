@@ -1,8 +1,11 @@
 """
 Test cases for the ArcLengthParamFinder.
 """
+
 import unittest
+
 import numpy as np
+
 from pyocc.edge import Edge
 from pyocc.geometry.arc_length_param_finder import ArcLengthParamFinder
 
@@ -97,11 +100,11 @@ class TestArcLengthParamFinder(unittest.TestCase):
 
         # Check that parameters are in ascending order
         for i in range(1, len(parameters)):
-            self.assertGreater(parameters[i], parameters[i-1])
+            self.assertGreater(parameters[i], parameters[i - 1])
 
         # Check that spacing in arc length is uniform
         arc_lengths = [finder.parameter_to_arc_length(p) for p in parameters]
-        spacings = [arc_lengths[i+1] - arc_lengths[i] for i in range(len(arc_lengths)-1)]
+        spacings = [arc_lengths[i + 1] - arc_lengths[i] for i in range(len(arc_lengths) - 1)]
 
         # All spacings should be approximately equal
         expected_spacing = spacings[0]
@@ -189,7 +192,7 @@ class TestArcLengthParamFinder(unittest.TestCase):
         arc_lengths = [finder.parameter_to_arc_length(p) for p in parameters]
 
         for i in range(1, len(arc_lengths)):
-            self.assertGreaterEqual(arc_lengths[i], arc_lengths[i-1])
+            self.assertGreaterEqual(arc_lengths[i], arc_lengths[i - 1])
 
     def test_performance_with_many_samples(self):
         """Test performance with many sample points."""
@@ -245,5 +248,5 @@ class TestArcLengthParamFinder(unittest.TestCase):
             self.skipTest(f"Arc edge not available: {e}")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

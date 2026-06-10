@@ -1,21 +1,18 @@
 """
 Tests for the solid.py module containing Solid implementation.
 """
-import unittest
-import numpy as np
-from OCC.Core.TopoDS import TopoDS_Solid
-from OCC.Core.BRepPrimAPI import (
-    BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder,
-    BRepPrimAPI_MakeSphere, BRepPrimAPI_MakeCone
-)
-from OCC.Core.gp import gp_Pnt, gp_Dir, gp_Ax2
 
-from pyocc.solid import Solid
-from pyocc.shell import Shell
-from pyocc.face import Face
+import unittest
+
+import numpy as np
+from OCC.Core.gp import gp_Pnt
+
 from pyocc.edge import Edge
-from pyocc.vertex import Vertex
+from pyocc.face import Face
 from pyocc.geometry.box import Box
+from pyocc.shell import Shell
+from pyocc.solid import Solid
+from pyocc.vertex import Vertex
 
 
 class SolidTest(unittest.TestCase):
@@ -97,7 +94,7 @@ class SolidTest(unittest.TestCase):
 
         # Sphere volume = (4/3) * π * r^3
         sphere_volume = self.sphere.volume()
-        expected_sphere_volume = (4/3) * np.pi * 10**3
+        expected_sphere_volume = (4 / 3) * np.pi * 10**3
         self.assertAlmostEqual(sphere_volume, expected_sphere_volume, places=1)
 
         # Sphere center of mass should be at the center
@@ -170,5 +167,5 @@ class SolidTest(unittest.TestCase):
         self.assertTrue("volume=" in sphere_str)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

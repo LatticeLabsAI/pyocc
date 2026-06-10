@@ -1,6 +1,7 @@
 """
 1D Interval representation used for parameter ranges and geometric bounds.
 """
+
 import math
 
 
@@ -30,8 +31,8 @@ class Interval:
     def invalid(cls):
         """Returns an invalid interval (represents an uninitialized state)."""
         invalid_interval = cls()
-        invalid_interval._a = float('inf')
-        invalid_interval._b = float('-inf')
+        invalid_interval._a = float("inf")
+        invalid_interval._b = float("-inf")
         return invalid_interval
 
     def is_invalid(self):

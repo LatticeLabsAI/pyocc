@@ -1,0 +1,11 @@
+{
+  // markdownlint-cli2 settings (globs + ignores). Rule config lives in
+  // .markdownlint.jsonc so the VS Code extension shares the same rules.
+  "globs": ["**/*.md"],
+  "ignores": [
+    "node_modules",
+    ".git",
+    "**/.pytest_cache/**",
+    "**/*.egg-info/**"
+  ]
+}

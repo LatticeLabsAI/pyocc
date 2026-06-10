@@ -4,23 +4,21 @@ Shape hashing and comparison utilities for pyocc.
 This module provides advanced comparison, hashing, and similarity analysis
 for CAD shapes beyond basic pointer equality.
 """
-import hashlib
-import numpy as np
-from typing import Dict, Any, Optional, Tuple, TYPE_CHECKING
-from enum import Enum
 
-from OCC.Core.BRepTools import BRepTools_ShapeSet
-from OCC.Core.BRepGProp import brepgprop_VolumeProperties, brepgprop_SurfaceProperties
-from OCC.Core.GProp import GProp_GProps
+import hashlib
+from enum import Enum
+from typing import TYPE_CHECKING, Any, Dict, Tuple
+
+import numpy as np
 from OCC.Core.Bnd import Bnd_Box
-from OCC.Core.BRepBndLib import brepbndlib_Add
-from OCC.Core.BRepCheck import BRepCheck_Analyzer
-from OCC.Core.TopExp import TopExp_Explorer
-from OCC.Core.TopAbs import TopAbs_VERTEX, TopAbs_EDGE, TopAbs_FACE, TopAbs_SOLID
-from OCC.Core.BRep import BRep_Tool
-from OCC.Core.GeomLProp import GeomLProp_SLProps
 from OCC.Core.BRepAdaptor import BRepAdaptor_Surface
+from OCC.Core.BRepBndLib import brepbndlib_Add
+from OCC.Core.BRepGProp import brepgprop_SurfaceProperties, brepgprop_VolumeProperties
+from OCC.Core.GeomLProp import GeomLProp_SLProps
+from OCC.Core.GProp import GProp_GProps
 from OCC.Core.Precision import precision_Confusion
+from OCC.Core.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_SOLID, TopAbs_VERTEX
+from OCC.Core.TopExp import TopExp_Explorer
 
 if TYPE_CHECKING:
     from .shape import Shape
@@ -28,10 +26,11 @@ if TYPE_CHECKING:
 
 class ComparisonLevel(Enum):
     """Levels of shape comparison detail."""
-    POINTER = "pointer"           # Exact pointer comparison (fastest)
-    TOPOLOGY = "topology"         # Topological structure comparison
-    GEOMETRY = "geometry"         # Geometric properties comparison
-    DETAILED = "detailed"         # Detailed geometric analysis (slowest)
+
+    POINTER = "pointer"  # Exact pointer comparison (fastest)
+    TOPOLOGY = "topology"  # Topological structure comparison
+    GEOMETRY = "geometry"  # Geometric properties comparison
+    DETAILED = "detailed"  # Detailed geometric analysis (slowest)
 
 
 class ShapeFingerprint:
@@ -42,7 +41,7 @@ class ShapeFingerprint:
     used for fast shape comparison and similarity analysis.
     """
 
-    def __init__(self, shape: 'Shape'):
+    def __init__(self, shape: "Shape"):
         """
         Create a fingerprint for the given shape.
 
@@ -90,7 +89,7 @@ class ShapeFingerprint:
             props = GProp_GProps()
             brepgprop_VolumeProperties(shape, props)
             return props.Mass()
-        except:
+        except Exception:
             return 0.0
 
     def _compute_surface_area(self, shape) -> float:
@@ -99,7 +98,7 @@ class ShapeFingerprint:
             props = GProp_GProps()
             brepgprop_SurfaceProperties(shape, props)
             return props.Mass()
-        except:
+        except Exception:
             return 0.0
 
     def _compute_bounding_box(self, shape) -> Tuple[np.ndarray, np.ndarray]:
@@ -109,11 +108,8 @@ class ShapeFingerprint:
             brepbndlib_Add(shape, bbox)
             if not bbox.IsVoid():
                 xmin, ymin, zmin, xmax, ymax, zmax = bbox.Get()
-                return (
-                    np.array([xmin, ymin, zmin]),
-                    np.array([xmax, ymax, zmax])
-                )
-        except:
+                return (np.array([xmin, ymin, zmin]), np.array([xmax, ymax, zmax]))
+        except Exception:
             pass
 
         return (np.zeros(3), np.zeros(3))
@@ -132,7 +128,7 @@ class ShapeFingerprint:
                 if props.Mass() > precision_Confusion():
                     center = props.CentreOfMass()
                     return np.array([center.X(), center.Y(), center.Z()])
-        except:
+        except Exception:
             pass
 
         return np.zeros(3)
@@ -163,22 +159,22 @@ class ShapeFingerprint:
     def to_dict(self) -> Dict[str, Any]:
         """Convert fingerprint to dictionary."""
         return {
-            'num_vertices': self.num_vertices,
-            'num_edges': self.num_edges,
-            'num_faces': self.num_faces,
-            'num_solids': self.num_solids,
-            'volume': self.volume,
-            'surface_area': self.surface_area,
-            'bounding_box_min': self.bounding_box[0].tolist(),
-            'bounding_box_max': self.bounding_box[1].tolist(),
-            'center_of_mass': self.center_of_mass.tolist(),
-            'diagonal_length': self.diagonal_length,
-            'compactness': self.compactness,
-            'signature': self.signature
+            "num_vertices": self.num_vertices,
+            "num_edges": self.num_edges,
+            "num_faces": self.num_faces,
+            "num_solids": self.num_solids,
+            "volume": self.volume,
+            "surface_area": self.surface_area,
+            "bounding_box_min": self.bounding_box[0].tolist(),
+            "bounding_box_max": self.bounding_box[1].tolist(),
+            "center_of_mass": self.center_of_mass.tolist(),
+            "diagonal_length": self.diagonal_length,
+            "compactness": self.compactness,
+            "signature": self.signature,
         }
 
 
-def compute_shape_hash(shape: 'Shape', level: ComparisonLevel = ComparisonLevel.GEOMETRY) -> str:
+def compute_shape_hash(shape: "Shape", level: ComparisonLevel = ComparisonLevel.GEOMETRY) -> str:
     """
     Compute a hash string for a shape based on its geometric properties.
 
@@ -212,9 +208,12 @@ def compute_shape_hash(shape: 'Shape', level: ComparisonLevel = ComparisonLevel.
         raise ValueError(f"Unknown comparison level: {level}")
 
 
-def shapes_equal(shape1: 'Shape', shape2: 'Shape',
-                level: ComparisonLevel = ComparisonLevel.GEOMETRY,
-                tolerance: float = 1e-6) -> bool:
+def shapes_equal(
+    shape1: "Shape",
+    shape2: "Shape",
+    level: ComparisonLevel = ComparisonLevel.GEOMETRY,
+    tolerance: float = 1e-6,
+) -> bool:
     """
     Compare two shapes for equality at the specified level of detail.
 
@@ -235,10 +234,12 @@ def shapes_equal(shape1: 'Shape', shape2: 'Shape',
         # Compare topological structure
         fp1 = ShapeFingerprint(shape1)
         fp2 = ShapeFingerprint(shape2)
-        return (fp1.num_vertices == fp2.num_vertices and
-                fp1.num_edges == fp2.num_edges and
-                fp1.num_faces == fp2.num_faces and
-                fp1.num_solids == fp2.num_solids)
+        return (
+            fp1.num_vertices == fp2.num_vertices
+            and fp1.num_edges == fp2.num_edges
+            and fp1.num_faces == fp2.num_faces
+            and fp1.num_solids == fp2.num_solids
+        )
 
     elif level == ComparisonLevel.GEOMETRY:
         # Compare geometric properties
@@ -254,7 +255,7 @@ def shapes_equal(shape1: 'Shape', shape2: 'Shape',
         raise ValueError(f"Unknown comparison level: {level}")
 
 
-def shape_similarity(shape1: 'Shape', shape2: 'Shape') -> float:
+def shape_similarity(shape1: "Shape", shape2: "Shape") -> float:
     """
     Compute similarity score between two shapes (0.0 to 1.0).
 
@@ -290,23 +291,26 @@ def shape_similarity(shape1: 'Shape', shape2: 'Shape') -> float:
     return sum(scores)
 
 
-def _geometric_properties_equal(fp1: ShapeFingerprint, fp2: ShapeFingerprint,
-                               tolerance: float) -> bool:
+def _geometric_properties_equal(
+    fp1: ShapeFingerprint, fp2: ShapeFingerprint, tolerance: float
+) -> bool:
     """Compare geometric properties of two fingerprints."""
-    return (abs(fp1.volume - fp2.volume) < tolerance and
-            abs(fp1.surface_area - fp2.surface_area) < tolerance and
-            abs(fp1.diagonal_length - fp2.diagonal_length) < tolerance and
-            np.allclose(fp1.center_of_mass, fp2.center_of_mass, atol=tolerance))
+    return (
+        abs(fp1.volume - fp2.volume) < tolerance
+        and abs(fp1.surface_area - fp2.surface_area) < tolerance
+        and abs(fp1.diagonal_length - fp2.diagonal_length) < tolerance
+        and np.allclose(fp1.center_of_mass, fp2.center_of_mass, atol=tolerance)
+    )
 
 
-def _detailed_shapes_equal(shape1: 'Shape', shape2: 'Shape', tolerance: float) -> bool:
+def _detailed_shapes_equal(shape1: "Shape", shape2: "Shape", tolerance: float) -> bool:
     """Perform detailed shape comparison."""
     # This is a placeholder for more sophisticated comparison
     # Could include vertex-by-vertex comparison, curve analysis, etc.
     return shapes_equal(shape1, shape2, ComparisonLevel.GEOMETRY, tolerance)
 
 
-def _compute_detailed_hash(shape: 'Shape') -> str:
+def _compute_detailed_hash(shape: "Shape") -> str:
     """Compute a detailed hash including shape geometry."""
     # This is a simplified implementation
     # A full implementation would analyze curve parameters, surface equations, etc.
@@ -333,7 +337,7 @@ def _compute_detailed_hash(shape: 'Shape') -> str:
                 k1 = props.MaxCurvature()
                 k2 = props.MinCurvature()
                 detail_data.append(f"{k1:.6f}:{k2:.6f}")
-        except:
+        except Exception:
             pass
 
         explorer.Next()
@@ -346,9 +350,14 @@ def _compute_detailed_hash(shape: 'Shape') -> str:
 def _topology_similarity(fp1: ShapeFingerprint, fp2: ShapeFingerprint) -> float:
     """Compute topological similarity between fingerprints."""
     # Compare entity counts
-    if (fp1.num_vertices == 0 and fp2.num_vertices == 0 and
-        fp1.num_edges == 0 and fp2.num_edges == 0 and
-        fp1.num_faces == 0 and fp2.num_faces == 0):
+    if (
+        fp1.num_vertices == 0
+        and fp2.num_vertices == 0
+        and fp1.num_edges == 0
+        and fp2.num_edges == 0
+        and fp1.num_faces == 0
+        and fp2.num_faces == 0
+    ):
         return 1.0
 
     total_entities_1 = fp1.num_vertices + fp1.num_edges + fp1.num_faces + fp1.num_solids
@@ -389,8 +398,9 @@ def _count_similarity(count1: int, count2: int) -> float:
     return min(count1, count2) / max(count1, count2)
 
 
-def _bounding_box_similarity(bbox1: Tuple[np.ndarray, np.ndarray],
-                            bbox2: Tuple[np.ndarray, np.ndarray]) -> float:
+def _bounding_box_similarity(
+    bbox1: Tuple[np.ndarray, np.ndarray], bbox2: Tuple[np.ndarray, np.ndarray]
+) -> float:
     """Compute bounding box similarity."""
     min1, max1 = bbox1
     min2, max2 = bbox2
@@ -413,9 +423,9 @@ def _bounding_box_similarity(bbox1: Tuple[np.ndarray, np.ndarray],
 
 # Export all public functions and classes
 __all__ = [
-    'ComparisonLevel',
-    'ShapeFingerprint',
-    'compute_shape_hash',
-    'shapes_equal',
-    'shape_similarity'
+    "ComparisonLevel",
+    "ShapeFingerprint",
+    "compute_shape_hash",
+    "shapes_equal",
+    "shape_similarity",
 ]

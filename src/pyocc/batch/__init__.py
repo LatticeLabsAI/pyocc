@@ -6,21 +6,21 @@ and other batch operations on geometric shapes.
 """
 
 from .render_multiview import (
+    BatchProcessor,
     MultiViewRenderer,
     RenderSettings,
     ViewAngle,
-    BatchProcessor,
-    create_documentation_images,
     create_comparison_grid,
-    render_animation_frames
+    create_documentation_images,
+    render_animation_frames,
 )
 
 __all__ = [
-    'MultiViewRenderer',
-    'RenderSettings',
-    'ViewAngle', 
-    'BatchProcessor',
-    'create_documentation_images',
-    'create_comparison_grid',
-    'render_animation_frames'
+    "MultiViewRenderer",
+    "RenderSettings",
+    "ViewAngle",
+    "BatchProcessor",
+    "create_documentation_images",
+    "create_comparison_grid",
+    "render_animation_frames",
 ]

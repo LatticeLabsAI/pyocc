@@ -1,10 +1,13 @@
 """
 Simple test cases for UV grid functionality.
 """
+
 import unittest
+
 import numpy as np
+
 from pyocc.solid import Solid
-from pyocc.uvgrid import UniformGrid, sample_face_uniformly, sample_edge_uniformly
+from pyocc.uvgrid import UniformGrid, sample_edge_uniformly, sample_face_uniformly
 
 
 class TestUVGridSimple(unittest.TestCase):
@@ -41,7 +44,7 @@ class TestUVGridSimple(unittest.TestCase):
 
         self.assertIsInstance(points, np.ndarray)
         self.assertEqual(points.shape[0], 25)  # 5x5 grid
-        self.assertEqual(points.shape[1], 3)   # 3D points
+        self.assertEqual(points.shape[1], 3)  # 3D points
 
     def test_grid_parameters(self):
         """Test grid parameter access."""
@@ -82,12 +85,12 @@ class TestUVGridSimple(unittest.TestCase):
         sample_data = sample_face_uniformly(self.test_face, num_u=4, num_v=4)
 
         self.assertIsInstance(sample_data, dict)
-        self.assertIn('points', sample_data)
-        self.assertIn('normals', sample_data)
-        self.assertIn('parameters', sample_data)
+        self.assertIn("points", sample_data)
+        self.assertIn("normals", sample_data)
+        self.assertIn("parameters", sample_data)
 
-        points = sample_data['points']
-        normals = sample_data['normals']
+        points = sample_data["points"]
+        normals = sample_data["normals"]
 
         self.assertEqual(points.shape[0], 16)  # 4x4 sampling
         self.assertEqual(normals.shape[0], 16)
@@ -102,12 +105,12 @@ class TestUVGridSimple(unittest.TestCase):
         sample_data = sample_edge_uniformly(self.test_edge, num_points=10)
 
         self.assertIsInstance(sample_data, dict)
-        self.assertIn('points', sample_data)
-        self.assertIn('tangents', sample_data)
-        self.assertIn('parameters', sample_data)
+        self.assertIn("points", sample_data)
+        self.assertIn("tangents", sample_data)
+        self.assertIn("parameters", sample_data)
 
-        points = sample_data['points']
-        tangents = sample_data['tangents']
+        points = sample_data["points"]
+        tangents = sample_data["tangents"]
 
         self.assertEqual(points.shape[0], 10)
         self.assertEqual(tangents.shape[0], 10)
@@ -176,13 +179,13 @@ class TestUVGridSimple(unittest.TestCase):
         # Sample with different point counts
         for num_points in [5, 10, 20]:
             sample_data = sample_edge_uniformly(self.test_edge, num_points=num_points)
-            parameters = sample_data['parameters']
+            parameters = sample_data["parameters"]
 
             self.assertEqual(len(parameters), num_points)
 
             # Parameters should be in ascending order
             for i in range(1, len(parameters)):
-                self.assertGreaterEqual(parameters[i], parameters[i-1])
+                self.assertGreaterEqual(parameters[i], parameters[i - 1])
 
     def test_sampling_edge_cases(self):
         """Test edge cases in sampling."""
@@ -207,7 +210,7 @@ class TestUVGridSimple(unittest.TestCase):
 
         # Use function sampling
         func_data = sample_face_uniformly(self.test_face, num_u=3, num_v=3)
-        func_points = func_data['points']
+        func_points = func_data["points"]
 
         # Should produce the same number of points
         self.assertEqual(grid_points.shape[0], func_points.shape[0])
@@ -223,7 +226,7 @@ class TestUVGridSimple(unittest.TestCase):
             self.skipTest("No face available for testing")
 
         sample_data = sample_face_uniformly(self.test_face, num_u=4, num_v=4)
-        normals = sample_data['normals']
+        normals = sample_data["normals"]
 
         # All normals should be unit vectors
         lengths = np.linalg.norm(normals, axis=1)
@@ -239,7 +242,7 @@ class TestUVGridSimple(unittest.TestCase):
             self.skipTest("No edge available for testing")
 
         sample_data = sample_edge_uniformly(self.test_edge, num_points=10)
-        tangents = sample_data['tangents']
+        tangents = sample_data["tangents"]
 
         # All tangents should be unit vectors
         lengths = np.linalg.norm(tangents, axis=1)
@@ -252,7 +255,7 @@ class TestUVGridSimple(unittest.TestCase):
             self.skipTest("No edge available for testing")
 
         sample_data = sample_edge_uniformly(self.test_edge, num_points=20)
-        parameters = sample_data['parameters']
+        parameters = sample_data["parameters"]
 
         # Parameters should be within [0, 1] range (normalized)
         # or within the edge's natural parameter range
@@ -281,5 +284,5 @@ class TestUVGridSimple(unittest.TestCase):
         self.assertTrue(np.all(np.isfinite(normals)))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

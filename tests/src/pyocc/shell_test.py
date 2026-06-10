@@ -1,17 +1,18 @@
 """
 Tests for the shell.py module containing Shell implementation.
 """
-import unittest
-import numpy as np
-from OCC.Core.TopoDS import TopoDS_Shell
-from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakeSphere, BRepPrimAPI_MakeBox
-from OCC.Core.BRep import BRep_Builder
-from OCC.Core.TopExp import TopExp_Explorer
-from OCC.Core.TopAbs import TopAbs_SHELL
 
-from pyocc.shell import Shell
+import unittest
+
+import numpy as np
+from OCC.Core.BRep import BRep_Builder
+from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeSphere
+from OCC.Core.TopAbs import TopAbs_SHELL
+from OCC.Core.TopExp import TopExp_Explorer
+from OCC.Core.TopoDS import TopoDS_Shell
+
 from pyocc.face import Face
-from pyocc.solid import Solid
+from pyocc.shell import Shell
 
 
 class ShellTest(unittest.TestCase):
@@ -110,5 +111,5 @@ class ShellTest(unittest.TestCase):
         self.assertTrue("open" in open_str)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

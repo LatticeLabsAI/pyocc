@@ -6,35 +6,30 @@ that all specific shape types inherit from. It wraps an OpenCASCADE TopoDS_Shape
 and provides common functionality for geometry operations.
 """
 
-import os
-import numpy as np
-from typing import List, Tuple, Union, Optional, Dict, Set, Any
+from typing import Dict, List, Optional, Tuple, Union
 
-from OCC.Core.TopoDS import TopoDS_Shape, TopoDS_Iterator, TopoDS_Compound, topods
-from OCC.Core.TopAbs import TopAbs_FACE, TopAbs_EDGE, TopAbs_VERTEX, TopAbs_WIRE
-from OCC.Core.TopAbs import TopAbs_SHELL, TopAbs_SOLID, TopAbs_COMPSOLID, TopAbs_COMPOUND
-from OCC.Core.gp import gp_Pnt, gp_Ax1, gp_Vec, gp_Dir, gp_Trsf
-from OCC.Core.BRep import BRep_Tool
-from OCC.Core.BRepCheck import BRepCheck_Analyzer
+import numpy as np
 from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_Transform
-from OCC.Core.TopExp import TopExp_Explorer
+from OCC.Core.BRepCheck import BRepCheck_Analyzer
 from OCC.Core.BRepExtrema import BRepExtrema_DistShapeShape
 from OCC.Core.BRepTools import breptools
-from OCC.Core.TCollection import TCollection_AsciiString
-from OCC.Core.Precision import precision
+from OCC.Core.gp import gp_Ax1, gp_Dir, gp_Pnt, gp_Trsf, gp_Vec
+from OCC.Core.TopAbs import (
+    TopAbs_COMPOUND,
+    TopAbs_COMPSOLID,
+    TopAbs_EDGE,
+    TopAbs_FACE,
+    TopAbs_SHELL,
+    TopAbs_SOLID,
+    TopAbs_VERTEX,
+    TopAbs_WIRE,
+)
+from OCC.Core.TopoDS import TopoDS_Compound, TopoDS_Iterator, TopoDS_Shape, topods
 
-from .base import BoundingBoxMixin, EdgeContainerMixin
-# Remove circular import
-# from .vertex import Vertex
-from .edge import Edge
-# Remove circular imports - these will be imported lazily in pyocc_shape method
-# from .wire import Wire
-# from .face import Face
-# Remove circular import
-# from .shell import Shell
-from .solid import Solid
-from .compound import Compound
-from .base import FaceContainerMixin
+# The concrete shape wrappers (Vertex, Edge, Wire, Face, Shell, Solid, Compound) all subclass
+# Shape, so they import this module. To avoid the resulting import cycle they are imported lazily
+# inside pyocc_shape() rather than at module top level.
+from .base import BoundingBoxMixin, EdgeContainerMixin, FaceContainerMixin
 
 
 class Shape(FaceContainerMixin, EdgeContainerMixin, BoundingBoxMixin):
@@ -142,30 +137,67 @@ class Shape(FaceContainerMixin, EdgeContainerMixin, BoundingBoxMixin):
 
         shape_type = topods_shape.ShapeType()
 
+        # Down-cast the generic TopoDS_Shape to its concrete type before wrapping.
+        # A shape obtained from a file reader or a topology explorer reports the
+        # right ShapeType() but is still a plain TopoDS_Shape, which the concrete
+        # wrappers' isinstance() checks would otherwise reject.
         if shape_type == TopAbs_VERTEX:
             # Import Vertex here to avoid circular import
             from .vertex import Vertex
-            return Vertex(topods_shape)
+
+            return Vertex(topods.Vertex(topods_shape))
         elif shape_type == TopAbs_EDGE:
-            return Edge(topods_shape)
+            # Import Edge here to avoid circular import
+            from .edge import Edge
+
+            return Edge(topods.Edge(topods_shape))
         elif shape_type == TopAbs_WIRE:
             # Import Wire here to avoid circular import
             from .wire import Wire
-            return Wire(topods_shape)
+
+            return Wire(topods.Wire(topods_shape))
         elif shape_type == TopAbs_FACE:
             # Import Face here to avoid circular import
             from .face import Face
-            return Face(topods_shape)
+
+            return Face(topods.Face(topods_shape))
         elif shape_type == TopAbs_SHELL:
             from .shell import Shell
-            return Shell(topods_shape)
+
+            return Shell(topods.Shell(topods_shape))
         elif shape_type == TopAbs_SOLID:
-            return Solid(topods_shape)
-        elif shape_type in (TopAbs_COMPOUND, TopAbs_COMPSOLID):
-            return Compound(topods_shape)
+            # Import Solid here to avoid circular import
+            from .solid import Solid
+
+            return Solid(topods.Solid(topods_shape))
+        elif shape_type == TopAbs_COMPOUND:
+            # Import Compound here to avoid circular import
+            from .compound import Compound
+
+            return Compound(topods.Compound(topods_shape))
+        elif shape_type == TopAbs_COMPSOLID:
+            # Import Compound here to avoid circular import
+            from .compound import Compound
+
+            return Compound(topods.CompSolid(topods_shape))
         else:
             # Default to base Shape class if we don't have a specific wrapper
             return Shape(topods_shape)
+
+    @classmethod
+    def create_from_topods(cls, topods_shape: TopoDS_Shape):
+        """
+        Wrap a raw OpenCASCADE ``TopoDS_Shape`` in the appropriate pyocc class.
+
+        Alias for :meth:`pyocc_shape`; used by the STL/BREP loaders in ``io.py``.
+
+        Args:
+            topods_shape: The OpenCASCADE shape to wrap
+
+        Returns:
+            The appropriate pyocc shape wrapper for the shape's type
+        """
+        return cls.pyocc_shape(topods_shape)
 
     def __hash__(self) -> int:
         """
@@ -212,11 +244,10 @@ class Shape(FaceContainerMixin, EdgeContainerMixin, BoundingBoxMixin):
             datum: A 3D point as a tuple, list, or numpy array
 
         Returns:
-            dict: Data about the closest point including:
-                 'parameter': Parameter value(s) on shape (if applicable)
-                 'point': 3D coordinates of closest point
-                 'distance': Distance from datum to closest point
-                 'shape': The sub-shape where the closest point was found
+            Tuple of (point, sub_shape, distance):
+            - point: numpy array [x, y, z] of the closest point
+            - sub_shape: the pyocc sub-shape where the closest point was found
+            - distance: distance from datum to the closest point
             None if no solution found
         """
         # Convert input point to gp_Pnt
@@ -242,12 +273,11 @@ class Shape(FaceContainerMixin, EdgeContainerMixin, BoundingBoxMixin):
             closest_pnt = extrema.PointOnShape1(1)  # 1-indexed
             closest_shape = extrema.SupportOnShape1(1)
 
-            return {
-                "point": np.array([closest_pnt.X(), closest_pnt.Y(), closest_pnt.Z()]),
-                "distance": min_dist,
-                "shape": Shape.pyocc_shape(closest_shape),
-                "parameter": None,  # Would need shape-specific parameter extraction
-            }
+            return (
+                np.array([closest_pnt.X(), closest_pnt.Y(), closest_pnt.Z()]),
+                Shape.pyocc_shape(closest_shape),
+                min_dist,
+            )
         else:
             return None
 
@@ -473,7 +503,6 @@ class Shape(FaceContainerMixin, EdgeContainerMixin, BoundingBoxMixin):
         """
         from OCC.Core.BRep import BRep_Builder
         from OCC.Core.TopLoc import TopLoc_Location
-        from OCC.Core.gp import gp_Trsf
 
         def is_nearly_identity(location: TopLoc_Location, tol: float) -> bool:
             """Check if a location transform is nearly identity within tolerance."""

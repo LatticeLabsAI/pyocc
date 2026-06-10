@@ -4,9 +4,11 @@ Triangle mesh utilities for pyocc.
 This module provides utility functions for working with triangle meshes,
 including file I/O operations and basic mesh processing.
 """
-import numpy as np
-from typing import Tuple, List, Union, Optional
+
 from pathlib import Path
+from typing import Optional, Tuple, Union
+
+import numpy as np
 
 
 def write_obj(pathname: Union[str, Path], verts: np.ndarray, tris: np.ndarray) -> None:
@@ -108,8 +110,12 @@ def read_obj(pathname: Union[str, Path]) -> Tuple[np.ndarray, np.ndarray]:
     return vertices, triangles
 
 
-def write_ply(pathname: Union[str, Path], verts: np.ndarray, tris: np.ndarray,
-              normals: Optional[np.ndarray] = None) -> None:
+def write_ply(
+    pathname: Union[str, Path],
+    verts: np.ndarray,
+    tris: np.ndarray,
+    normals: Optional[np.ndarray] = None,
+) -> None:
     """
     Write a triangle mesh to a PLY file.
 
@@ -348,8 +354,9 @@ def validate_mesh(verts: np.ndarray, tris: np.ndarray) -> bool:
         return False
 
 
-def remove_duplicate_vertices(verts: np.ndarray, tris: np.ndarray,
-                            tolerance: float = 1e-8) -> Tuple[np.ndarray, np.ndarray]:
+def remove_duplicate_vertices(
+    verts: np.ndarray, tris: np.ndarray, tolerance: float = 1e-8
+) -> Tuple[np.ndarray, np.ndarray]:
     """
     Remove duplicate vertices from a mesh and update triangle indices.
 
@@ -382,8 +389,10 @@ def remove_duplicate_vertices(verts: np.ndarray, tris: np.ndarray,
             unique_verts.append(vert.copy())
 
     # Update triangle indices
-    new_tris = np.array([[vertex_map[tri[0]], vertex_map[tri[1]], vertex_map[tri[2]]]
-                        for tri in tris], dtype=tris.dtype)
+    new_tris = np.array(
+        [[vertex_map[tri[0]], vertex_map[tri[1]], vertex_map[tri[2]]] for tri in tris],
+        dtype=tris.dtype,
+    )
 
     return np.array(unique_verts, dtype=verts.dtype), new_tris
 
@@ -475,7 +484,9 @@ def point_in_triangle_3d(p: np.ndarray, v0: np.ndarray, v1: np.ndarray, v2: np.n
     return point_in_triangle_2d(p_2d, v0_2d, v1_2d, v2_2d)
 
 
-def barycentric_coordinates_2d(p: np.ndarray, v0: np.ndarray, v1: np.ndarray, v2: np.ndarray) -> np.ndarray:
+def barycentric_coordinates_2d(
+    p: np.ndarray, v0: np.ndarray, v1: np.ndarray, v2: np.ndarray
+) -> np.ndarray:
     """
     Compute barycentric coordinates of a point with respect to a triangle in 2D.
 
@@ -489,22 +500,33 @@ def barycentric_coordinates_2d(p: np.ndarray, v0: np.ndarray, v1: np.ndarray, v2
         np.ndarray: Barycentric coordinates (u, v, w) where u + v + w = 1
     """
     # Compute area of the triangle
-    area = 0.5 * (-v1[1] * v2[0] + v0[1] * (-v1[0] + v2[0]) +
-                  v0[0] * (v1[1] - v2[1]) + v1[0] * v2[1])
+    area = 0.5 * (
+        -v1[1] * v2[0] + v0[1] * (-v1[0] + v2[0]) + v0[0] * (v1[1] - v2[1]) + v1[0] * v2[1]
+    )
 
     # Handle degenerate triangles
     if abs(area) < 1e-8:
         return np.array([np.nan, np.nan, np.nan])
 
     # Compute barycentric coordinates
-    s = 1/(2*area) * (v0[1]*v2[0] - v0[0]*v2[1] + (v2[1] - v0[1])*p[0] + (v0[0] - v2[0])*p[1])
-    t = 1/(2*area) * (v0[0]*v1[1] - v0[1]*v1[0] + (v0[1] - v1[1])*p[0] + (v1[0] - v0[0])*p[1])
+    s = (
+        1
+        / (2 * area)
+        * (v0[1] * v2[0] - v0[0] * v2[1] + (v2[1] - v0[1]) * p[0] + (v0[0] - v2[0]) * p[1])
+    )
+    t = (
+        1
+        / (2 * area)
+        * (v0[0] * v1[1] - v0[1] * v1[0] + (v0[1] - v1[1]) * p[0] + (v1[0] - v0[0]) * p[1])
+    )
     u = 1 - s - t
 
     return np.array([u, s, t])
 
 
-def barycentric_coordinates_3d(p: np.ndarray, v0: np.ndarray, v1: np.ndarray, v2: np.ndarray) -> np.ndarray:
+def barycentric_coordinates_3d(
+    p: np.ndarray, v0: np.ndarray, v1: np.ndarray, v2: np.ndarray
+) -> np.ndarray:
     """
     Compute barycentric coordinates of a point with respect to a triangle in 3D space.
 
@@ -570,11 +592,7 @@ def triangle_quality_metrics(v0: np.ndarray, v1: np.ndarray, v2: np.ndarray) -> 
     e1 = v2 - v1  # edge from v1 to v2
     e2 = v0 - v2  # edge from v2 to v0
 
-    edge_lengths = np.array([
-        np.linalg.norm(e0),
-        np.linalg.norm(e1),
-        np.linalg.norm(e2)
-    ])
+    edge_lengths = np.array([np.linalg.norm(e0), np.linalg.norm(e1), np.linalg.norm(e2)])
 
     # Compute area
     area = compute_triangle_area(v0, v1, v2)
@@ -607,12 +625,7 @@ def triangle_quality_metrics(v0: np.ndarray, v1: np.ndarray, v2: np.ndarray) -> 
 
     angles = np.array([angle_A, angle_B, angle_C])
 
-    return {
-        'aspect_ratio': aspect_ratio,
-        'area': area,
-        'perimeter': perimeter,
-        'angles': angles
-    }
+    return {"aspect_ratio": aspect_ratio, "area": area, "perimeter": perimeter, "angles": angles}
 
 
 def triangle_mesh_quality_metrics(verts: np.ndarray, tris: np.ndarray) -> dict:
@@ -661,7 +674,7 @@ def triangle_mesh_quality_metrics(verts: np.ndarray, tris: np.ndarray) -> dict:
         max_edge_length,
         min_edge_length,
         out=np.full_like(max_edge_length, np.inf),
-        where=min_edge_length > 1e-8
+        where=min_edge_length > 1e-8,
     )
 
     # Compute angles using the law of cosines
@@ -671,39 +684,24 @@ def triangle_mesh_quality_metrics(verts: np.ndarray, tris: np.ndarray) -> dict:
     # First angle (at v0)
     # cos(A) = (b² + c² - a²) / (2bc)
     # where a = |e1|, b = |e2|, c = |e0|
-    numerator = edge_lengths[:, 1]**2 + edge_lengths[:, 2]**2 - edge_lengths[:, 0]**2
+    numerator = edge_lengths[:, 1] ** 2 + edge_lengths[:, 2] ** 2 - edge_lengths[:, 0] ** 2
     denominator = 2 * edge_lengths[:, 1] * edge_lengths[:, 2]
-    cosA = np.divide(
-        numerator,
-        denominator,
-        out=np.ones_like(numerator),
-        where=denominator > 1e-8
-    )
+    cosA = np.divide(numerator, denominator, out=np.ones_like(numerator), where=denominator > 1e-8)
     # Clip to handle numerical errors
     cosA = np.clip(cosA, -1.0, 1.0)
     angles[:, 0] = np.arccos(cosA)
 
     # Second angle (at v1)
-    numerator = edge_lengths[:, 0]**2 + edge_lengths[:, 2]**2 - edge_lengths[:, 1]**2
+    numerator = edge_lengths[:, 0] ** 2 + edge_lengths[:, 2] ** 2 - edge_lengths[:, 1] ** 2
     denominator = 2 * edge_lengths[:, 0] * edge_lengths[:, 2]
-    cosB = np.divide(
-        numerator,
-        denominator,
-        out=np.ones_like(numerator),
-        where=denominator > 1e-8
-    )
+    cosB = np.divide(numerator, denominator, out=np.ones_like(numerator), where=denominator > 1e-8)
     cosB = np.clip(cosB, -1.0, 1.0)
     angles[:, 1] = np.arccos(cosB)
 
     # Third angle (at v2)
-    numerator = edge_lengths[:, 0]**2 + edge_lengths[:, 1]**2 - edge_lengths[:, 2]**2
+    numerator = edge_lengths[:, 0] ** 2 + edge_lengths[:, 1] ** 2 - edge_lengths[:, 2] ** 2
     denominator = 2 * edge_lengths[:, 0] * edge_lengths[:, 1]
-    cosC = np.divide(
-        numerator,
-        denominator,
-        out=np.ones_like(numerator),
-        where=denominator > 1e-8
-    )
+    cosC = np.divide(numerator, denominator, out=np.ones_like(numerator), where=denominator > 1e-8)
     cosC = np.clip(cosC, -1.0, 1.0)
     angles[:, 2] = np.arccos(cosC)
 
@@ -719,23 +717,19 @@ def triangle_mesh_quality_metrics(verts: np.ndarray, tris: np.ndarray) -> dict:
     # Skewness = (max_angle - 60) / 120
     # Normalized to [0,1] where 0 is equilateral and 1 is degenerate
     skewness = np.divide(
-        np.abs(max_angle - 60.0),
-        120.0,
-        out=np.ones_like(max_angle),
-        where=max_angle > 0
+        np.abs(max_angle - 60.0), 120.0, out=np.ones_like(max_angle), where=max_angle > 0
     )
 
     return {
-        'aspect_ratio': aspect_ratio,
-        'min_angle': min_angle,
-        'max_angle': max_angle,
-        'area': areas,
-        'skewness': skewness
+        "aspect_ratio": aspect_ratio,
+        "min_angle": min_angle,
+        "max_angle": max_angle,
+        "area": areas,
+        "skewness": skewness,
     }
 
 
-def subdivide_triangle(v0: np.ndarray, v1: np.ndarray, v2: np.ndarray,
-                      divisions: int = 1) -> dict:
+def subdivide_triangle(v0: np.ndarray, v1: np.ndarray, v2: np.ndarray, divisions: int = 1) -> dict:
     """
     Subdivide a triangle into smaller triangles.
 
@@ -764,14 +758,16 @@ def subdivide_triangle(v0: np.ndarray, v1: np.ndarray, v2: np.ndarray,
         vertices = np.array([v0, v1, v2, v01, v12, v20])
 
         # Create triangles (4 smaller triangles)
-        triangles = np.array([
-            [0, 3, 5],  # v0, v01, v20
-            [1, 4, 3],  # v1, v12, v01
-            [2, 5, 4],  # v2, v20, v12
-            [3, 4, 5]   # v01, v12, v20 (center triangle)
-        ])
+        triangles = np.array(
+            [
+                [0, 3, 5],  # v0, v01, v20
+                [1, 4, 3],  # v1, v12, v01
+                [2, 5, 4],  # v2, v20, v12
+                [3, 4, 5],  # v01, v12, v20 (center triangle)
+            ]
+        )
 
-        return {'vertices': vertices, 'triangles': triangles}
+        return {"vertices": vertices, "triangles": triangles}
 
     # For divisions > 1, create a more detailed subdivision
     else:
@@ -788,7 +784,7 @@ def subdivide_triangle(v0: np.ndarray, v1: np.ndarray, v2: np.ndarray,
                 # Barycentric coordinates
                 a = i / divisions  # Weight of v1
                 b = j / divisions  # Weight of v2
-                c = 1.0 - a - b    # Weight of v0
+                c = 1.0 - a - b  # Weight of v0
 
                 # Compute the point
                 point = c * v0 + a * v1 + b * v2
@@ -803,21 +799,15 @@ def subdivide_triangle(v0: np.ndarray, v1: np.ndarray, v2: np.ndarray,
         for i in range(divisions):
             for j in range(divisions - i):
                 # First triangle
-                triangles.append([
-                    index_map[(i, j)],
-                    index_map[(i+1, j)],
-                    index_map[(i, j+1)]
-                ])
+                triangles.append([index_map[(i, j)], index_map[(i + 1, j)], index_map[(i, j + 1)]])
 
                 # Second triangle (except at the last row)
                 if j < divisions - i - 1:
-                    triangles.append([
-                        index_map[(i+1, j)],
-                        index_map[(i+1, j+1)],
-                        index_map[(i, j+1)]
-                    ])
+                    triangles.append(
+                        [index_map[(i + 1, j)], index_map[(i + 1, j + 1)], index_map[(i, j + 1)]]
+                    )
 
-        return {'vertices': np.array(vertices), 'triangles': np.array(triangles)}
+        return {"vertices": np.array(vertices), "triangles": np.array(triangles)}
 
 
 def triangle_mesh_adjacency(tris: np.ndarray) -> dict:
@@ -852,7 +842,7 @@ def triangle_mesh_adjacency(tris: np.ndarray) -> dict:
         edges = [
             (min(tri[0], tri[1]), max(tri[0], tri[1])),
             (min(tri[1], tri[2]), max(tri[1], tri[2])),
-            (min(tri[2], tri[0]), max(tri[2], tri[0]))
+            (min(tri[2], tri[0]), max(tri[2], tri[0])),
         ]
 
         # For each edge, add this triangle to its list
@@ -878,7 +868,7 @@ def triangle_mesh_adjacency(tris: np.ndarray) -> dict:
         # We'll still build the adjacency information in this case
         elif len(tri_indices) > 2:
             for i in range(len(tri_indices)):
-                for j in range(i+1, len(tri_indices)):
+                for j in range(i + 1, len(tri_indices)):
                     t1, t2 = tri_indices[i], tri_indices[j]
                     adjacency_dict[t1].append(t2)
                     adjacency_dict[t2].append(t1)
@@ -910,7 +900,7 @@ def get_boundary_edges(tris: np.ndarray) -> np.ndarray:
         edges = [
             (min(tri[0], tri[1]), max(tri[0], tri[1])),
             (min(tri[1], tri[2]), max(tri[1], tri[2])),
-            (min(tri[2], tri[0]), max(tri[2], tri[0]))
+            (min(tri[2], tri[0]), max(tri[2], tri[0])),
         ]
 
         # Count each edge
@@ -923,9 +913,13 @@ def get_boundary_edges(tris: np.ndarray) -> np.ndarray:
     return np.array(boundary_edges, dtype=np.int32)
 
 
-def smooth_triangle_mesh(verts: np.ndarray, tris: np.ndarray,
-                         iterations: int = 1, lambda_factor: float = 0.5,
-                         preserve_boundary: bool = True) -> np.ndarray:
+def smooth_triangle_mesh(
+    verts: np.ndarray,
+    tris: np.ndarray,
+    iterations: int = 1,
+    lambda_factor: float = 0.5,
+    preserve_boundary: bool = True,
+) -> np.ndarray:
     """
     Apply Laplacian smoothing to a triangle mesh.
 
@@ -1007,7 +1001,9 @@ def smooth_triangle_mesh(verts: np.ndarray, tris: np.ndarray,
             neighbor_avg /= len(neighbors)
 
             # Move vertex toward average of neighbors by lambda_factor
-            new_positions[i] = smoothed_verts[i] + lambda_factor * (neighbor_avg - smoothed_verts[i])
+            new_positions[i] = smoothed_verts[i] + lambda_factor * (
+                neighbor_avg - smoothed_verts[i]
+            )
 
         # Update vertex positions for next iteration
         smoothed_verts = new_positions
@@ -1015,10 +1011,13 @@ def smooth_triangle_mesh(verts: np.ndarray, tris: np.ndarray,
     return smoothed_verts
 
 
-def decimate_triangle_mesh(verts: np.ndarray, tris: np.ndarray,
-                          target_reduction: float = 0.5,
-                          preserve_boundary: bool = True,
-                          max_error: float = float('inf')) -> dict:
+def decimate_triangle_mesh(
+    verts: np.ndarray,
+    tris: np.ndarray,
+    target_reduction: float = 0.5,
+    preserve_boundary: bool = True,
+    max_error: float = float("inf"),
+) -> dict:
     """
     Reduce the number of triangles in a mesh while preserving its shape.
 
@@ -1045,7 +1044,7 @@ def decimate_triangle_mesh(verts: np.ndarray, tris: np.ndarray,
 
     # Quick return if no reduction needed
     if target_reduction == 0.0:
-        return {'vertices': verts.copy(), 'triangles': tris.copy()}
+        return {"vertices": verts.copy(), "triangles": tris.copy()}
 
     # Get mesh properties
     num_original_tris = len(tris)
@@ -1054,7 +1053,7 @@ def decimate_triangle_mesh(verts: np.ndarray, tris: np.ndarray,
     # If target triangle count is very low, just return a simplified version
     if target_tris < 4:
         simplified_verts, simplified_tris = simplified_convex_hull(verts)
-        return {'vertices': simplified_verts, 'triangles': simplified_tris}
+        return {"vertices": simplified_verts, "triangles": simplified_tris}
 
     # Find boundary edges if needed
     boundary_edges = set()
@@ -1116,7 +1115,7 @@ def decimate_triangle_mesh(verts: np.ndarray, tris: np.ndarray,
         for i in affected_tris:
             tri = new_tris[i]
             # Skip triangles that would be collapsed
-            if (v1_mapped in tri and v2_mapped in tri):
+            if v1_mapped in tri and v2_mapped in tri:
                 continue
 
             # Check if the collapse would create a degenerate triangle
@@ -1174,7 +1173,7 @@ def decimate_triangle_mesh(verts: np.ndarray, tris: np.ndarray,
     for i in range(len(final_tris)):
         final_tris[i] = [vertex_indices[v] for v in final_tris[i]]
 
-    return {'vertices': final_verts, 'triangles': np.array(final_tris)}
+    return {"vertices": final_verts, "triangles": np.array(final_tris)}
 
 
 def compute_mesh_normals(verts: np.ndarray, tris: np.ndarray) -> dict:
@@ -1215,10 +1214,7 @@ def compute_mesh_normals(verts: np.ndarray, tris: np.ndarray) -> dict:
     lengths = np.where(lengths > 0, lengths, 1.0)  # Avoid division by zero
     vertex_normals = vertex_normals / lengths
 
-    return {
-        'face_normals': face_normals,
-        'vertex_normals': vertex_normals
-    }
+    return {"face_normals": face_normals, "vertex_normals": vertex_normals}
 
 
 def simplified_convex_hull(verts: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
@@ -1255,12 +1251,7 @@ def simplified_convex_hull(verts: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     tetra_verts = np.array(extreme_points[:4])
 
     # Create a tetrahedron
-    tetra_tris = np.array([
-        [0, 1, 2],
-        [0, 1, 3],
-        [0, 2, 3],
-        [1, 2, 3]
-    ])
+    tetra_tris = np.array([[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]])
 
     return tetra_verts, tetra_tris
 
@@ -1291,8 +1282,4 @@ def validate_triangle_mesh(verts: np.ndarray, tris: np.ndarray) -> dict:
         is_valid = False
         errors.append(f"Validation error: {str(e)}")
 
-    return {
-        'is_valid': is_valid and len(errors) == 0,
-        'errors': errors
-    }
-
+    return {"is_valid": is_valid and len(errors) == 0, "errors": errors}

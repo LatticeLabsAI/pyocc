@@ -1,8 +1,9 @@
 """
 Axis-aligned bounding box implementation.
 """
-import math
+
 import numpy as np
+
 from .interval import Interval
 
 
@@ -22,8 +23,8 @@ class Box:
         """
         if min_point is None:
             # Default to an invalid box if no points provided
-            self._min = np.array([float('inf'), float('inf'), float('inf')])
-            self._max = np.array([float('-inf'), float('-inf'), float('-inf')])
+            self._min = np.array([float("inf"), float("inf"), float("inf")])
+            self._max = np.array([float("-inf"), float("-inf"), float("-inf")])
         else:
             # Use provided points, making sure min_point <= max_point componentwise
             self._min = np.minimum(min_point, max_point)
@@ -78,6 +79,16 @@ class Box:
     def max(self):
         """Get the maximum point of the box."""
         return self._max
+
+    def __iter__(self):
+        """Iterate the per-axis bounds interleaved as min_0, max_0, min_1, max_1, ...
+
+        This lets a 2D parameter box (e.g. a face's UV bounds) be unpacked as
+        ``u_min, u_max, v_min, v_max``.
+        """
+        for lo, hi in zip(self._min, self._max):
+            yield lo
+            yield hi
 
     def center(self):
         """Get the center point of the box."""
@@ -207,8 +218,7 @@ class Box:
             return False
 
         pt = np.array(point)
-        return (np.all(pt >= self._min - tol) and
-                np.all(pt <= self._max + tol))
+        return np.all(pt >= self._min - tol) and np.all(pt <= self._max + tol)
 
     def contains_box(self, box, tol=1e-8):
         """
@@ -224,8 +234,7 @@ class Box:
         if not self.is_valid() or not box.is_valid():
             return False
 
-        return (np.all(box.min >= self._min - tol) and
-                np.all(box.max <= self._max + tol))
+        return np.all(box.min >= self._min - tol) and np.all(box.max <= self._max + tol)
 
     def intersects(self, box, tol=1e-8):
         """
@@ -241,8 +250,7 @@ class Box:
         if not self.is_valid() or not box.is_valid():
             return False
 
-        return (np.all(self._min <= box.max + tol) and
-                np.all(self._max + tol >= box.min))
+        return np.all(self._min <= box.max + tol) and np.all(self._max + tol >= box.min)
 
     def union(self, box):
         """
@@ -259,10 +267,7 @@ class Box:
         elif not box.is_valid():
             return Box(self._min.copy(), self._max.copy())
 
-        return Box(
-            np.minimum(self._min, box.min),
-            np.maximum(self._max, box.max)
-        )
+        return Box(np.minimum(self._min, box.min), np.maximum(self._max, box.max))
 
     def intersection(self, box):
         """
@@ -332,7 +337,7 @@ class Box:
             The minimum distance (0 if the point is inside)
         """
         if not self.is_valid():
-            return float('inf')
+            return float("inf")
 
         # First check if the point is inside the box
         pt = np.array(point)
@@ -346,37 +351,37 @@ class Box:
     def min_x(self):
         """Get the minimum x-coordinate of the box."""
         if not self.is_valid():
-            return float('inf')
+            return float("inf")
         return self._min[0]
 
     def max_x(self):
         """Get the maximum x-coordinate of the box."""
         if not self.is_valid():
-            return float('-inf')
+            return float("-inf")
         return self._max[0]
 
     def min_y(self):
         """Get the minimum y-coordinate of the box."""
         if not self.is_valid():
-            return float('inf')
+            return float("inf")
         return self._min[1]
 
     def max_y(self):
         """Get the maximum y-coordinate of the box."""
         if not self.is_valid():
-            return float('-inf')
+            return float("-inf")
         return self._max[1]
 
     def min_z(self):
         """Get the minimum z-coordinate of the box."""
         if not self.is_valid():
-            return float('inf')
+            return float("inf")
         return self._min[2]
 
     def max_z(self):
         """Get the maximum z-coordinate of the box."""
         if not self.is_valid():
-            return float('-inf')
+            return float("-inf")
         return self._max[2]
 
     def width(self):
@@ -414,5 +419,4 @@ class Box:
         if not self.is_valid() or not other.is_valid():
             return False
 
-        return (np.allclose(self._min, other.min) and
-                np.allclose(self._max, other.max))
+        return np.allclose(self._min, other.min) and np.allclose(self._max, other.max)

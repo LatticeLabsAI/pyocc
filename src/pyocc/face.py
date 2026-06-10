@@ -3,35 +3,50 @@ Face implementation for pyocc.
 
 This module provides the Face class which represents a surface bounded by wires.
 """
-import numpy as np
+
 import logging
-from OCC.Core.TopoDS import TopoDS_Face
-from OCC.Core.BRep import BRep_Tool
-from OCC.Core.BRepTools import breptools
+
+import numpy as np
 from OCC.Core.BRepAdaptor import BRepAdaptor_Surface
-from OCC.Core.GeomLProp import GeomLProp_SLProps
-from OCC.Core.GeomAPI import GeomAPI_ProjectPointOnSurf
-from OCC.Core.GProp import GProp_GProps
 from OCC.Core.BRepGProp import brepgprop
 from OCC.Core.GeomAbs import (
-    GeomAbs_Plane, GeomAbs_Cylinder, GeomAbs_Cone, GeomAbs_Sphere,
-    GeomAbs_Torus, GeomAbs_BezierSurface, GeomAbs_BSplineSurface,
-    GeomAbs_SurfaceOfRevolution, GeomAbs_SurfaceOfExtrusion,
-    GeomAbs_OffsetSurface, GeomAbs_OtherSurface
+    GeomAbs_BezierSurface,
+    GeomAbs_BSplineSurface,
+    GeomAbs_Cone,
+    GeomAbs_Cylinder,
+    GeomAbs_OffsetSurface,
+    GeomAbs_OtherSurface,
+    GeomAbs_Plane,
+    GeomAbs_Sphere,
+    GeomAbs_SurfaceOfExtrusion,
+    GeomAbs_SurfaceOfRevolution,
+    GeomAbs_Torus,
 )
-from OCC.Core.gp import gp_Dir, gp_Pnt, gp_Vec, gp_Pnt2d
-from OCC.Core.TopAbs import TopAbs_REVERSED, TopAbs_FORWARD
+from OCC.Core.GeomAPI import GeomAPI_ProjectPointOnSurf
+from OCC.Core.GeomLProp import GeomLProp_SLProps
+from OCC.Core.gp import gp_Dir, gp_Pnt
+from OCC.Core.GProp import GProp_GProps
+from OCC.Core.TopoDS import TopoDS_Face
 
 from .base import (
-    EdgeContainerMixin, VertexContainerMixin, WireContainerMixin,
-    SurfacePropertiesMixin, BoundingBoxMixin
+    BoundingBoxMixin,
+    EdgeContainerMixin,
+    SurfacePropertiesMixin,
+    VertexContainerMixin,
+    WireContainerMixin,
 )
-from .shape import Shape
 from .geometry.box import Box
-from .geometry.interval import Interval
+from .shape import Shape
 
 
-class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, SurfacePropertiesMixin, BoundingBoxMixin):
+class Face(
+    Shape,
+    EdgeContainerMixin,
+    VertexContainerMixin,
+    WireContainerMixin,
+    SurfacePropertiesMixin,
+    BoundingBoxMixin,
+):
     """
     A face representing a bounded surface.
 
@@ -72,15 +87,9 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
             return None
 
         from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeFace
-        from OCC.Core.BRepLib import breplib
         from OCC.Core.gp import gp_Pln, gp_Pnt
-        from OCC.Core.GeomLib import GeomLib_IsPlanarSurface
-        from OCC.Core.BRepAdaptor import BRepAdaptor_CompCurve
-        from OCC.Core.GeomPlate import GeomPlate_MakeApprox, GeomPlate_BuildPlateSurface
-        from OCC.Core.GeomPlate import GeomPlate_PointConstraint
-        from OCC.Core.Geom import Geom_BSplineSurface
-        from OCC.Core.ShapeAnalysis import ShapeAnalysis_Wire
         from OCC.Core.Precision import precision
+        from OCC.Core.ShapeAnalysis import ShapeAnalysis_Wire
 
         try:
             # First validate all wires
@@ -178,8 +187,8 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
                 best_triangle = None
 
                 for i in range(len(sample_points)):
-                    for j in range(i+1, len(sample_points)):
-                        for k in range(j+1, len(sample_points)):
+                    for j in range(i + 1, len(sample_points)):
+                        for k in range(j + 1, len(sample_points)):
                             p1, p2, p3 = sample_points[i], sample_points[j], sample_points[k]
 
                             v1 = np.array(p2) - np.array(p1)
@@ -325,10 +334,7 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
         vmin = adaptor.FirstVParameter()
         vmax = adaptor.LastVParameter()
 
-        return Box(
-            np.array([umin, vmin, 0]),
-            np.array([umax, vmax, 0])
-        )
+        return Box(np.array([umin, vmin]), np.array([umax, vmax]))
 
     def point(self, *args):
         """
@@ -368,9 +374,7 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
             Tuple of (du, dv) where each is a numpy array [dx, dy, dz]
         """
         # Create a surface properties object
-        props = GeomLProp_SLProps(
-            self.surface(), uv[0], uv[1], 1, 1e-7
-        )
+        props = GeomLProp_SLProps(self.surface(), uv[0], uv[1], 1, 1e-7)
 
         if not props.IsTangentUDefined() or not props.IsTangentVDefined():
             return np.array([0.0, 0.0, 0.0]), np.array([0.0, 0.0, 0.0])
@@ -378,10 +382,7 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
         du = props.D1U()
         dv = props.D1V()
 
-        return (
-            np.array([du.X(), du.Y(), du.Z()]),
-            np.array([dv.X(), dv.Y(), dv.Z()])
-        )
+        return (np.array([du.X(), du.Y(), du.Z()]), np.array([dv.X(), dv.Y(), dv.Z()]))
 
     def normal(self, *args):
         """
@@ -407,9 +408,7 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
             raise ValueError("Expected either uv array or separate u,v parameters")
 
         # Create a surface properties object
-        props = GeomLProp_SLProps(
-            self.surface(), u, v, 1, 1e-7
-        )
+        props = GeomLProp_SLProps(self.surface(), u, v, 1, 1e-7)
 
         if not props.IsNormalDefined():
             return np.array([0.0, 0.0, 0.0])
@@ -446,9 +445,7 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
             raise ValueError("Expected either uv array or separate u,v parameters")
 
         # Create a surface properties object
-        props = GeomLProp_SLProps(
-            self.surface(), u, v, 2, 1e-7
-        )
+        props = GeomLProp_SLProps(self.surface(), u, v, 2, 1e-7)
 
         if not props.IsCurvatureDefined():
             return 0.0
@@ -479,9 +476,7 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
             raise ValueError("Expected either uv array or separate u,v parameters")
 
         # Create a surface properties object
-        props = GeomLProp_SLProps(
-            self.surface(), u, v, 2, 1e-7
-        )
+        props = GeomLProp_SLProps(self.surface(), u, v, 2, 1e-7)
 
         if not props.IsCurvatureDefined():
             return 0.0
@@ -499,9 +494,7 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
             Minimum curvature value
         """
         # Create a surface properties object
-        props = GeomLProp_SLProps(
-            self.surface(), uv[0], uv[1], 2, 1e-7
-        )
+        props = GeomLProp_SLProps(self.surface(), uv[0], uv[1], 2, 1e-7)
 
         if not props.IsCurvatureDefined():
             return 0.0
@@ -519,9 +512,7 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
             Maximum curvature value
         """
         # Create a surface properties object
-        props = GeomLProp_SLProps(
-            self.surface(), uv[0], uv[1], 2, 1e-7
-        )
+        props = GeomLProp_SLProps(self.surface(), uv[0], uv[1], 2, 1e-7)
 
         if not props.IsCurvatureDefined():
             return 0.0
@@ -584,7 +575,7 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
             GeomAbs_SurfaceOfRevolution: "revolution",
             GeomAbs_SurfaceOfExtrusion: "extrusion",
             GeomAbs_OffsetSurface: "offset",
-            GeomAbs_OtherSurface: "other"
+            GeomAbs_OtherSurface: "other",
         }
 
         return type_map.get(surface_type, "unknown")
@@ -637,13 +628,12 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
             True if the face is to the left of the edge
         """
         try:
-            from OCC.Core.BRepTools import BRepTools_WireExplorer
-            from OCC.Core.TopExp import TopExp_Explorer
             from OCC.Core.TopAbs import TopAbs_EDGE
+            from OCC.Core.TopExp import TopExp_Explorer
             from OCC.Core.TopoDS import topods
 
             # Get the edge's TopoDS_Edge
-            edge_shape = edge.topods_edge() if hasattr(edge, 'topods_edge') else edge._shape
+            edge_shape = edge.topods_edge() if hasattr(edge, "topods_edge") else edge._shape
 
             # Find if this edge belongs to any wire of this face
             face_shape = self.topods_face()
@@ -687,6 +677,7 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
             # Check the edge orientation within the face
             # If the edge is reversed in the face, we need to flip our calculation
             from OCC.Core.TopAbs import TopAbs_REVERSED
+
             if edge_orientation_in_face == TopAbs_REVERSED:
                 left_direction = -left_direction
 
@@ -749,7 +740,9 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
         vertex = BRepBuilderAPI_MakeVertex(pt).Shape()
 
         # Use BRepExtrema to find the closest point on the face
-        distance_calculator = BRepExtrema_DistShapeShape(vertex, self.topods_shape(), Extrema_ExtFlag_MIN)
+        distance_calculator = BRepExtrema_DistShapeShape(
+            vertex, self.topods_shape(), Extrema_ExtFlag_MIN
+        )
         distance_calculator.Perform()
 
         if not distance_calculator.IsDone() or distance_calculator.NbSolution() < 1:
@@ -776,7 +769,7 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
                 # Fallback to center UV
                 bounds = self.uv_bounds()
                 uv_param = bounds.center()[:2]
-        except:
+        except Exception:
             # Fallback to center UV
             bounds = self.uv_bounds()
             uv_param = bounds.center()[:2]
@@ -869,7 +862,7 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
             u, v = args
         else:
             raise ValueError("Expected either uv array or separate u,v parameters")
-            
+
         return self.normal(u, v)
 
     def consistent_normal_direction(self):
@@ -885,7 +878,7 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
         """
         try:
             # Get the face orientation
-            face_orientation = self.topods_face().Orientation()
+            self.topods_face().Orientation()
 
             # Sample a few points on the surface to check normal consistency
             bounds = self.uv_bounds()
@@ -936,15 +929,14 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
             return (
                 np.array([closest_pnt.X(), closest_pnt.Y(), closest_pnt.Z()]),
                 np.array([u, v]),
-                distance
+                distance,
             )
         else:
             # Fallback - use center of parameter space
             bounds = self.uv_bounds()
-            center_uv = np.array([
-                (bounds.min[0] + bounds.max[0]) / 2,
-                (bounds.min[1] + bounds.max[1]) / 2
-            ])
+            center_uv = np.array(
+                [(bounds.min[0] + bounds.max[0]) / 2, (bounds.min[1] + bounds.max[1]) / 2]
+            )
             center_point = np.array(self.point(center_uv))
             distance = np.linalg.norm(np.array(point) - center_point)
 
@@ -956,19 +948,19 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
             surf_type = self.surface_type()
             area = self.area()
             return f"Face({surf_type}, area={area:.3f})"
-        except:
+        except Exception:
             return "Face(invalid)"
 
     def surface_parameters(self) -> dict:
         """
         Get detailed surface parameters based on surface type.
-        
+
         Returns:
             Dictionary containing surface-specific parameters
         """
         surface_type = self.surface_type()
         params = {"surface_type": surface_type}
-        
+
         try:
             if surface_type == "cylinder":
                 params.update(self._get_cylinder_parameters())
@@ -983,7 +975,7 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
         except Exception as e:
             # Log error but don't fail - return basic params
             params["error"] = str(e)
-            
+
         return params
 
     def _get_cylinder_parameters(self) -> dict:
@@ -991,20 +983,23 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
         try:
             from OCC.Core.BRepAdaptor import BRepAdaptor_Surface
             from OCC.Core.GeomAbs import GeomAbs_Cylinder
-            from OCC.Core.gp import gp_Cylinder
-            
+
             adaptor = BRepAdaptor_Surface(self.topods_face())
             if adaptor.GetType() != GeomAbs_Cylinder:
                 raise ValueError("Surface is not a cylinder")
-                
+
             cylinder = adaptor.Cylinder()
             axis = cylinder.Axis()
-            
+
             return {
                 "axis_origin": [axis.Location().X(), axis.Location().Y(), axis.Location().Z()],
-                "axis_direction": [axis.Direction().X(), axis.Direction().Y(), axis.Direction().Z()],
+                "axis_direction": [
+                    axis.Direction().X(),
+                    axis.Direction().Y(),
+                    axis.Direction().Z(),
+                ],
                 "radius": cylinder.Radius(),
-                "height": self._estimate_cylinder_height()
+                "height": self._estimate_cylinder_height(),
             }
         except Exception as e:
             raise ValueError(f"Failed to extract cylinder parameters: {e}")
@@ -1014,20 +1009,23 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
         try:
             from OCC.Core.BRepAdaptor import BRepAdaptor_Surface
             from OCC.Core.GeomAbs import GeomAbs_Torus
-            from OCC.Core.gp import gp_Torus
-            
+
             adaptor = BRepAdaptor_Surface(self.topods_face())
             if adaptor.GetType() != GeomAbs_Torus:
                 raise ValueError("Surface is not a torus")
-                
+
             torus = adaptor.Torus()
             axis = torus.Axis()
-            
+
             return {
                 "axis_origin": [axis.Location().X(), axis.Location().Y(), axis.Location().Z()],
-                "axis_direction": [axis.Direction().X(), axis.Direction().Y(), axis.Direction().Z()],
+                "axis_direction": [
+                    axis.Direction().X(),
+                    axis.Direction().Y(),
+                    axis.Direction().Z(),
+                ],
                 "major_radius": torus.MajorRadius(),
-                "minor_radius": torus.MinorRadius()
+                "minor_radius": torus.MinorRadius(),
             }
         except Exception as e:
             raise ValueError(f"Failed to extract torus parameters: {e}")
@@ -1037,19 +1035,15 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
         try:
             from OCC.Core.BRepAdaptor import BRepAdaptor_Surface
             from OCC.Core.GeomAbs import GeomAbs_Sphere
-            from OCC.Core.gp import gp_Sphere
-            
+
             adaptor = BRepAdaptor_Surface(self.topods_face())
             if adaptor.GetType() != GeomAbs_Sphere:
                 raise ValueError("Surface is not a sphere")
-                
+
             sphere = adaptor.Sphere()
             center = sphere.Location()
-            
-            return {
-                "center": [center.X(), center.Y(), center.Z()],
-                "radius": sphere.Radius()
-            }
+
+            return {"center": [center.X(), center.Y(), center.Z()], "radius": sphere.Radius()}
         except Exception as e:
             raise ValueError(f"Failed to extract sphere parameters: {e}")
 
@@ -1058,20 +1052,23 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
         try:
             from OCC.Core.BRepAdaptor import BRepAdaptor_Surface
             from OCC.Core.GeomAbs import GeomAbs_Cone
-            from OCC.Core.gp import gp_Cone
-            
+
             adaptor = BRepAdaptor_Surface(self.topods_face())
             if adaptor.GetType() != GeomAbs_Cone:
                 raise ValueError("Surface is not a cone")
-                
+
             cone = adaptor.Cone()
             axis = cone.Axis()
-            
+
             return {
                 "axis_origin": [axis.Location().X(), axis.Location().Y(), axis.Location().Z()],
-                "axis_direction": [axis.Direction().X(), axis.Direction().Y(), axis.Direction().Z()],
+                "axis_direction": [
+                    axis.Direction().X(),
+                    axis.Direction().Y(),
+                    axis.Direction().Z(),
+                ],
                 "radius1": cone.RefRadius(),
-                "semi_angle": cone.SemiAngle()
+                "semi_angle": cone.SemiAngle(),
             }
         except Exception as e:
             raise ValueError(f"Failed to extract cone parameters: {e}")
@@ -1081,18 +1078,17 @@ class Face(Shape, EdgeContainerMixin, VertexContainerMixin, WireContainerMixin, 
         try:
             from OCC.Core.BRepAdaptor import BRepAdaptor_Surface
             from OCC.Core.GeomAbs import GeomAbs_Plane
-            from OCC.Core.gp import gp_Pln
-            
+
             adaptor = BRepAdaptor_Surface(self.topods_face())
             if adaptor.GetType() != GeomAbs_Plane:
                 raise ValueError("Surface is not a plane")
-                
+
             plane = adaptor.Plane()
             axis = plane.Axis()
-            
+
             return {
                 "origin": [axis.Location().X(), axis.Location().Y(), axis.Location().Z()],
-                "normal": [axis.Direction().X(), axis.Direction().Y(), axis.Direction().Z()]
+                "normal": [axis.Direction().X(), axis.Direction().Y(), axis.Direction().Z()],
             }
         except Exception as e:
             raise ValueError(f"Failed to extract plane parameters: {e}")

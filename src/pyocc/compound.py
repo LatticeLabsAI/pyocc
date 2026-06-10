@@ -4,35 +4,41 @@ Compound implementation for pyocc.
 This module provides the Compound class which represents a collection of shapes
 that can be worked with as a single entity.
 """
+
 import logging
-import numpy as np
-from OCC.Core.TopoDS import TopoDS_Compound, TopoDS_CompSolid
-from OCC.Core.BRep import BRep_Tool, BRep_Builder
+
+from OCC.Core.BRep import BRep_Builder
 from OCC.Core.BRepTools import BRepTools_ShapeSet
-from OCC.Core.STEPControl import STEPControl_Reader
 from OCC.Core.IFSelect import IFSelect_RetDone
-from OCC.Core.TopAbs import (
-    TopAbs_FACE, TopAbs_EDGE, TopAbs_SHELL,
-    TopAbs_SOLID, TopAbs_COMPOUND, TopAbs_COMPSOLID,
-    TopAbs_WIRE, TopAbs_VERTEX
-)
-from OCC.Core.TopExp import TopExp_Explorer
+from OCC.Core.TopoDS import TopoDS_Compound, TopoDS_CompSolid
 from OCC.Extend.DataExchange import read_step_file
 
 from .base import (
-    BottomUpFaceIterator, BottomUpEdgeIterator, BoundingBoxMixin,
-    EdgeContainerMixin, FaceContainerMixin, ShellContainerMixin, SolidContainerMixin,
-    SurfacePropertiesMixin, TriangulatorMixin, VertexContainerMixin,
-    VolumePropertiesMixin, WireContainerMixin
+    BottomUpEdgeIterator,
+    BottomUpFaceIterator,
+    ShellContainerMixin,
+    SolidContainerMixin,
+    SurfacePropertiesMixin,
+    TriangulatorMixin,
+    VertexContainerMixin,
+    VolumePropertiesMixin,
+    WireContainerMixin,
 )
-# Remove direct import to avoid circular dependency
-# from .shape import Shape
+from .shape import Shape
 
 
-class Compound(BottomUpFaceIterator, BottomUpEdgeIterator, BoundingBoxMixin,
-               EdgeContainerMixin, FaceContainerMixin, ShellContainerMixin, SolidContainerMixin,
-               SurfacePropertiesMixin, TriangulatorMixin, VertexContainerMixin,
-               VolumePropertiesMixin, WireContainerMixin):
+class Compound(
+    Shape,
+    BottomUpFaceIterator,
+    BottomUpEdgeIterator,
+    ShellContainerMixin,
+    SolidContainerMixin,
+    SurfacePropertiesMixin,
+    TriangulatorMixin,
+    VertexContainerMixin,
+    VolumePropertiesMixin,
+    WireContainerMixin,
+):
     """
     A compound representing a collection of shapes.
 
@@ -137,18 +143,17 @@ class Compound(BottomUpFaceIterator, BottomUpEdgeIterator, BoundingBoxMixin,
             Compound object
         """
         shape_set = BRepTools_ShapeSet()
-        with open(str(filename), 'r') as f:
+        with open(str(filename), "r") as f:
             shape_set.ReadFromString(f)
 
         shapes = []
         for i in range(shape_set.NbShapes()):
-            shapes.append(shape_set.Shape(i+1))
+            shapes.append(shape_set.Shape(i + 1))
 
         # Use lazy import to avoid circular dependency
         from .shape import Shape
-        return Compound.make_from_shapes(
-            [Shape.pyocc_shape(s) for s in shapes]
-        )
+
+        return Compound.make_from_shapes([Shape.pyocc_shape(s) for s in shapes])
 
     def has_solids(self):
         """
@@ -269,7 +274,7 @@ class Compound(BottomUpFaceIterator, BottomUpEdgeIterator, BoundingBoxMixin,
                 return f"Compound({', '.join(parts)})"
             else:
                 return "Compound(empty)"
-        except:
+        except Exception:
             return "Compound(invalid)"
 
     def save_to_step(self, filename, verbosity=False):
@@ -283,8 +288,8 @@ class Compound(BottomUpFaceIterator, BottomUpEdgeIterator, BoundingBoxMixin,
         Returns:
             True if successful
         """
-        from OCC.Core.STEPControl import STEPControl_Writer, STEPControl_AsIs
         from OCC.Core.Interface import Interface_Static
+        from OCC.Core.STEPControl import STEPControl_AsIs, STEPControl_Writer
 
         try:
             # Set up STEP writer with AP203 schema (commonly used for CAD)
@@ -318,21 +323,21 @@ class Compound(BottomUpFaceIterator, BottomUpEdgeIterator, BoundingBoxMixin,
     def fuse(self, other):
         """
         Fuse this compound with another shape.
-        
+
         Args:
             other: Another Shape object
-            
+
         Returns:
             A new Compound representing the union
         """
         # For now, return self as fusion is not implemented
         # This is a placeholder for the interface expected by Workplane
         return self
-    
+
     def clean(self):
         """
         Clean the compound by removing redundant geometry.
-        
+
         Returns:
             A new cleaned Compound
         """
@@ -342,4 +347,5 @@ class Compound(BottomUpFaceIterator, BottomUpEdgeIterator, BoundingBoxMixin,
 
     def to_shape(self):
         from .shape import Shape
+
         return Shape.pyocc_shape(self.topods_shape())

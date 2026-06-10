@@ -3,29 +3,44 @@ Solid implementation for pyocc.
 
 This module provides the Solid class which represents a closed volume bounded by shells.
 """
-import numpy as np
+
 import logging
-from OCC.Core.TopoDS import TopoDS_Solid
-from OCC.Core.BRep import BRep_Tool
+
+import numpy as np
 from OCC.Core.BRepCheck import BRepCheck_Analyzer
 from OCC.Core.BRepPrimAPI import (
-    BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder,
-    BRepPrimAPI_MakeSphere, BRepPrimAPI_MakeCone,
-    BRepPrimAPI_MakeTorus
+    BRepPrimAPI_MakeBox,
+    BRepPrimAPI_MakeCone,
+    BRepPrimAPI_MakeCylinder,
+    BRepPrimAPI_MakeSphere,
+    BRepPrimAPI_MakeTorus,
 )
+from OCC.Core.TopoDS import TopoDS_Solid
 
 from .base import (
-    EdgeContainerMixin, VertexContainerMixin, WireContainerMixin,
-    FaceContainerMixin, ShellContainerMixin, BoundingBoxMixin,
-    SurfacePropertiesMixin, VolumePropertiesMixin, TriangulatorMixin,
-    BottomUpFaceIterator, BottomUpEdgeIterator
+    BottomUpEdgeIterator,
+    BottomUpFaceIterator,
+    ShellContainerMixin,
+    SurfacePropertiesMixin,
+    TriangulatorMixin,
+    VertexContainerMixin,
+    VolumePropertiesMixin,
+    WireContainerMixin,
 )
+from .shape import Shape
 
 
-class Solid(EdgeContainerMixin, VertexContainerMixin,
-           WireContainerMixin, FaceContainerMixin, ShellContainerMixin,
-           BoundingBoxMixin, SurfacePropertiesMixin, VolumePropertiesMixin,
-           TriangulatorMixin, BottomUpFaceIterator, BottomUpEdgeIterator):
+class Solid(
+    Shape,
+    VertexContainerMixin,
+    WireContainerMixin,
+    ShellContainerMixin,
+    SurfacePropertiesMixin,
+    VolumePropertiesMixin,
+    TriangulatorMixin,
+    BottomUpFaceIterator,
+    BottomUpEdgeIterator,
+):
     """
     A solid representing a closed volume.
 
@@ -80,8 +95,9 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
         Returns:
             Shell object representing the outer boundary
         """
-        from .shell import Shell
         from OCC.Core.BRepClass3d import BRepClass3d_SolidExplorer
+
+        from .shell import Shell
 
         explorer = BRepClass3d_SolidExplorer(self.topods_solid())
         shell = explorer.OuterShell()
@@ -95,7 +111,6 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
         Returns:
             List of Shell objects representing inner voids
         """
-        from .shell import Shell
 
         # The first shell from shell iterator is the outer shell
         shells = list(self.shells())
@@ -127,10 +142,11 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
             True if the condition is met (solid is manifold)
         """
         try:
-            from OCC.Core.TopExp import TopExp_Explorer
-            from OCC.Core.TopAbs import TopAbs_EDGE
-            from OCC.Core.TopoDS import topods
             from collections import defaultdict
+
+            from OCC.Core.TopAbs import TopAbs_EDGE
+            from OCC.Core.TopExp import TopExp_Explorer
+            from OCC.Core.TopoDS import topods
 
             # Dictionary to count edge orientations
             # Key: edge hash, Value: [forward_count, reversed_count]
@@ -147,6 +163,7 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
 
                 # Count orientation
                 from OCC.Core.TopAbs import TopAbs_FORWARD, TopAbs_REVERSED
+
                 orientation = edge_shape.Orientation()
 
                 if orientation == TopAbs_FORWARD:
@@ -186,7 +203,6 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
         try:
             from OCC.Core.BRep import BRep_Tool
             from OCC.Core.TopExp import TopExp
-            from OCC.Core.TopoDS import topods
 
             # Get vertices of the edge
             v1, v2 = TopExp.FirstVertex(edge_shape), TopExp.LastVertex(edge_shape)
@@ -199,8 +215,16 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
             tolerance = 1e-6
 
             # Round coordinates to handle floating point precision
-            x1, y1, z1 = round(pnt1.X() / tolerance) * tolerance, round(pnt1.Y() / tolerance) * tolerance, round(pnt1.Z() / tolerance) * tolerance
-            x2, y2, z2 = round(pnt2.X() / tolerance) * tolerance, round(pnt2.Y() / tolerance) * tolerance, round(pnt2.Z() / tolerance) * tolerance
+            x1, y1, z1 = (
+                round(pnt1.X() / tolerance) * tolerance,
+                round(pnt1.Y() / tolerance) * tolerance,
+                round(pnt1.Z() / tolerance) * tolerance,
+            )
+            x2, y2, z2 = (
+                round(pnt2.X() / tolerance) * tolerance,
+                round(pnt2.Y() / tolerance) * tolerance,
+                round(pnt2.Z() / tolerance) * tolerance,
+            )
 
             # Order vertices consistently (smaller coordinates first)
             if (x1, y1, z1) > (x2, y2, z2):
@@ -212,14 +236,14 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
             # Fallback: use the edge pointer as hash (less reliable)
             return id(edge_shape)
 
-    @staticmethod
-    def union(solid1, solid2):
+    def union(self, solid2):
         """
-        Create a union of two solids.
+        Create a union of this solid with another.
+
+        Can be called as ``a.union(b)`` or ``Solid.union(a, b)``.
 
         Args:
-            solid1: First solid
-            solid2: Second solid
+            solid2: The other solid
 
         Returns:
             A new Solid that is the union of the inputs
@@ -227,7 +251,7 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
         from OCC.Core.BRepAlgoAPI import BRepAlgoAPI_Fuse
         from OCC.Core.TopoDS import TopoDS_Compound
 
-        fuse_op = BRepAlgoAPI_Fuse(solid1.topods_shape(), solid2.topods_shape())
+        fuse_op = BRepAlgoAPI_Fuse(self.topods_shape(), solid2.topods_shape())
         fuse_op.Build()
         if fuse_op.IsDone():
             result_shape = fuse_op.Shape()
@@ -236,6 +260,7 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
             if isinstance(result_shape, TopoDS_Compound):
                 # Check if compound contains only solids
                 from .compound import Compound
+
                 compound = Compound(result_shape)
                 if compound.num_solids() == 1:
                     # Extract the single solid
@@ -249,13 +274,13 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
                 return Solid(result_shape)
         raise RuntimeError("Boolean union operation failed")
 
-    @staticmethod
-    def difference(solid1, solid2):
+    def difference(self, solid2):
         """
-        Create a difference of two solids (solid1 - solid2).
+        Create a difference of two solids (self - solid2).
+
+        Can be called as ``a.difference(b)`` or ``Solid.difference(a, b)``.
 
         Args:
-            solid1: Base solid
             solid2: Solid to subtract
 
         Returns:
@@ -264,7 +289,7 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
         from OCC.Core.BRepAlgoAPI import BRepAlgoAPI_Cut
         from OCC.Core.TopoDS import TopoDS_Compound
 
-        cut_op = BRepAlgoAPI_Cut(solid1.topods_shape(), solid2.topods_shape())
+        cut_op = BRepAlgoAPI_Cut(self.topods_shape(), solid2.topods_shape())
         cut_op.Build()
         if cut_op.IsDone():
             result_shape = cut_op.Shape()
@@ -273,6 +298,7 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
             if isinstance(result_shape, TopoDS_Compound):
                 # Check if compound contains only solids
                 from .compound import Compound
+
                 compound = Compound(result_shape)
                 if compound.num_solids() == 1:
                     # Extract the single solid
@@ -286,14 +312,14 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
                 return Solid(result_shape)
         raise RuntimeError("Boolean difference operation failed")
 
-    @staticmethod
-    def intersection(solid1, solid2):
+    def intersection(self, solid2):
         """
-        Create an intersection of two solids.
+        Create an intersection of this solid with another.
+
+        Can be called as ``a.intersection(b)`` or ``Solid.intersection(a, b)``.
 
         Args:
-            solid1: First solid
-            solid2: Second solid
+            solid2: The other solid
 
         Returns:
             A new Solid that is the intersection of the inputs
@@ -301,7 +327,7 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
         from OCC.Core.BRepAlgoAPI import BRepAlgoAPI_Common
         from OCC.Core.TopoDS import TopoDS_Compound
 
-        common_op = BRepAlgoAPI_Common(solid1.topods_shape(), solid2.topods_shape())
+        common_op = BRepAlgoAPI_Common(self.topods_shape(), solid2.topods_shape())
         common_op.Build()
         if common_op.IsDone():
             result_shape = common_op.Shape()
@@ -310,6 +336,7 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
             if isinstance(result_shape, TopoDS_Compound):
                 # Check if compound contains only solids
                 from .compound import Compound
+
                 compound = Compound(result_shape)
                 if compound.num_solids() == 1:
                     # Extract the single solid
@@ -323,21 +350,19 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
                 return Solid(result_shape)
         raise RuntimeError("Boolean intersection operation failed")
 
-    @staticmethod
-    def subtraction(solid1, solid2):
+    def subtraction(self, solid2):
         """
-        Create a subtraction of two solids (solid1 - solid2).
+        Create a subtraction of two solids (self - solid2).
 
         This is an alias for the difference method.
 
         Args:
-            solid1: Base solid
             solid2: Solid to subtract
 
         Returns:
             A new Solid that is the difference of the inputs
         """
-        return Solid.difference(solid1, solid2)
+        return self.difference(solid2)
 
     #
     # Factory methods for creating standard solids
@@ -366,7 +391,7 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
 
         # Handle corner point
         if corner_point is not None:
-            if hasattr(corner_point, 'X'):  # It's a gp_Pnt
+            if hasattr(corner_point, "X"):  # It's a gp_Pnt
                 box = BRepPrimAPI_MakeBox(corner_point, float(dx), float(dy), float(dz)).Solid()
             else:
                 # It's an array-like [x, y, z]
@@ -406,8 +431,9 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
         Returns:
             Solid representing the cylinder
         """
-        from OCC.Core.gp import gp_Ax2, gp_Dir, gp_Pnt
         import math
+
+        from OCC.Core.gp import gp_Ax2, gp_Dir, gp_Pnt
 
         # Validate parameters
         if radius <= 0:
@@ -428,22 +454,26 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
             raise ValueError("Axis must have 3 components")
 
         # Normalize axis
-        axis_mag = math.sqrt(axis[0]**2 + axis[1]**2 + axis[2]**2)
+        axis_mag = math.sqrt(axis[0] ** 2 + axis[1] ** 2 + axis[2] ** 2)
         if axis_mag < 1e-10:
             raise ValueError("Axis vector cannot be zero")
 
-        axis_normalized = [axis[0]/axis_mag, axis[1]/axis_mag, axis[2]/axis_mag]
+        axis_normalized = [axis[0] / axis_mag, axis[1] / axis_mag, axis[2] / axis_mag]
 
         # Create coordinate system
         base = gp_Pnt(float(center[0]), float(center[1]), float(center[2]))
-        direction = gp_Dir(float(axis_normalized[0]), float(axis_normalized[1]), float(axis_normalized[2]))
+        direction = gp_Dir(
+            float(axis_normalized[0]), float(axis_normalized[1]), float(axis_normalized[2])
+        )
         placement = gp_Ax2(base, direction)
 
         # Create the cylinder
         if angle is not None:
             if angle <= 0 or angle > 2 * math.pi:
                 raise ValueError("Angle must be between 0 and 2π")
-            cylinder = BRepPrimAPI_MakeCylinder(placement, float(radius), float(height), float(angle)).Solid()
+            cylinder = BRepPrimAPI_MakeCylinder(
+                placement, float(radius), float(height), float(angle)
+            ).Solid()
         else:
             cylinder = BRepPrimAPI_MakeCylinder(placement, float(radius), float(height)).Solid()
 
@@ -464,8 +494,9 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
         Returns:
             Solid representing the sphere
         """
-        from OCC.Core.gp import gp_Pnt
         import math
+
+        from OCC.Core.gp import gp_Pnt
 
         # Validate parameters
         if radius <= 0:
@@ -500,7 +531,9 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
             if angle3 <= 0 or angle3 > math.pi:
                 raise ValueError("angle3 must be between 0 and π")
 
-            sphere = BRepPrimAPI_MakeSphere(position, float(radius), float(angle1), float(angle2), float(angle3)).Solid()
+            sphere = BRepPrimAPI_MakeSphere(
+                position, float(radius), float(angle1), float(angle2), float(angle3)
+            ).Solid()
         else:
             sphere = BRepPrimAPI_MakeSphere(position, float(radius)).Solid()
 
@@ -522,8 +555,9 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
         Returns:
             Solid representing the cone
         """
-        from OCC.Core.gp import gp_Ax2, gp_Dir, gp_Pnt
         import math
+
+        from OCC.Core.gp import gp_Ax2, gp_Dir, gp_Pnt
 
         # Validate parameters
         if radius1 < 0 or radius2 < 0:
@@ -546,29 +580,37 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
             raise ValueError("Axis must have 3 components")
 
         # Normalize axis
-        axis_mag = math.sqrt(axis[0]**2 + axis[1]**2 + axis[2]**2)
+        axis_mag = math.sqrt(axis[0] ** 2 + axis[1] ** 2 + axis[2] ** 2)
         if axis_mag < 1e-10:
             raise ValueError("Axis vector cannot be zero")
 
-        axis_normalized = [axis[0]/axis_mag, axis[1]/axis_mag, axis[2]/axis_mag]
+        axis_normalized = [axis[0] / axis_mag, axis[1] / axis_mag, axis[2] / axis_mag]
 
         # Create coordinate system
         base = gp_Pnt(float(center[0]), float(center[1]), float(center[2]))
-        direction = gp_Dir(float(axis_normalized[0]), float(axis_normalized[1]), float(axis_normalized[2]))
+        direction = gp_Dir(
+            float(axis_normalized[0]), float(axis_normalized[1]), float(axis_normalized[2])
+        )
         placement = gp_Ax2(base, direction)
 
         # Create the cone
         if angle is not None:
             if angle <= 0 or angle > 2 * math.pi:
                 raise ValueError("Angle must be between 0 and 2π")
-            cone = BRepPrimAPI_MakeCone(placement, float(radius1), float(radius2), float(height), float(angle)).Solid()
+            cone = BRepPrimAPI_MakeCone(
+                placement, float(radius1), float(radius2), float(height), float(angle)
+            ).Solid()
         else:
-            cone = BRepPrimAPI_MakeCone(placement, float(radius1), float(radius2), float(height)).Solid()
+            cone = BRepPrimAPI_MakeCone(
+                placement, float(radius1), float(radius2), float(height)
+            ).Solid()
 
         return Solid(cone)
 
     @staticmethod
-    def make_torus(major_radius, minor_radius, center=None, axis=None, angle1=None, angle2=None, angle=None):
+    def make_torus(
+        major_radius, minor_radius, center=None, axis=None, angle1=None, angle2=None, angle=None
+    ):
         """
         Create a torus or partial torus.
 
@@ -584,8 +626,9 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
         Returns:
             Solid representing the torus
         """
-        from OCC.Core.gp import gp_Ax2, gp_Dir, gp_Pnt
         import math
+
+        from OCC.Core.gp import gp_Ax2, gp_Dir, gp_Pnt
 
         # Validate parameters
         if major_radius <= 0:
@@ -608,15 +651,17 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
             raise ValueError("Axis must have 3 components")
 
         # Normalize axis
-        axis_mag = math.sqrt(axis[0]**2 + axis[1]**2 + axis[2]**2)
+        axis_mag = math.sqrt(axis[0] ** 2 + axis[1] ** 2 + axis[2] ** 2)
         if axis_mag < 1e-10:
             raise ValueError("Axis vector cannot be zero")
 
-        axis_normalized = [axis[0]/axis_mag, axis[1]/axis_mag, axis[2]/axis_mag]
+        axis_normalized = [axis[0] / axis_mag, axis[1] / axis_mag, axis[2] / axis_mag]
 
         # Create coordinate system
         base = gp_Pnt(float(center[0]), float(center[1]), float(center[2]))
-        direction = gp_Dir(float(axis_normalized[0]), float(axis_normalized[1]), float(axis_normalized[2]))
+        direction = gp_Dir(
+            float(axis_normalized[0]), float(axis_normalized[1]), float(axis_normalized[2])
+        )
         placement = gp_Ax2(base, direction)
 
         # Create the torus
@@ -630,19 +675,34 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
             if angle is not None:
                 if angle <= 0 or angle > 2 * math.pi:
                     raise ValueError("Meridian angle must be between 0 and 2π")
-                torus = BRepPrimAPI_MakeTorus(placement, float(major_radius), float(minor_radius),
-                                            float(angle1), float(angle2), float(angle)).Solid()
+                torus = BRepPrimAPI_MakeTorus(
+                    placement,
+                    float(major_radius),
+                    float(minor_radius),
+                    float(angle1),
+                    float(angle2),
+                    float(angle),
+                ).Solid()
             else:
-                torus = BRepPrimAPI_MakeTorus(placement, float(major_radius), float(minor_radius),
-                                            float(angle1), float(angle2)).Solid()
+                torus = BRepPrimAPI_MakeTorus(
+                    placement,
+                    float(major_radius),
+                    float(minor_radius),
+                    float(angle1),
+                    float(angle2),
+                ).Solid()
         elif angle is not None:
             # Partial torus with meridian angle only
             if angle <= 0 or angle > 2 * math.pi:
                 raise ValueError("Meridian angle must be between 0 and 2π")
-            torus = BRepPrimAPI_MakeTorus(placement, float(major_radius), float(minor_radius), float(angle)).Solid()
+            torus = BRepPrimAPI_MakeTorus(
+                placement, float(major_radius), float(minor_radius), float(angle)
+            ).Solid()
         else:
             # Full torus
-            torus = BRepPrimAPI_MakeTorus(placement, float(major_radius), float(minor_radius)).Solid()
+            torus = BRepPrimAPI_MakeTorus(
+                placement, float(major_radius), float(minor_radius)
+            ).Solid()
 
         return Solid(torus)
 
@@ -650,33 +710,32 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
     def make_from_shape(shape):
         """
         Create a solid from a shape using PyOCC methods.
-        
+
         Args:
             shape: Shape object to convert to solid
-            
+
         Returns:
             Solid object or None if conversion fails
         """
-        from OCC.Core.TopAbs import TopAbs_SOLID, TopAbs_SHELL, TopAbs_FACE
+        from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeShell, BRepBuilderAPI_MakeSolid
+        from OCC.Core.TopAbs import TopAbs_FACE, TopAbs_SHELL, TopAbs_SOLID
         from OCC.Core.TopExp import TopExp_Explorer
         from OCC.Core.TopoDS import topods
-        from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeSolid, BRepBuilderAPI_MakeShell
-        from .shell import Shell
-        
+
         # Get the underlying OCC shape
         occ_shape = shape.topods_shape()
-        
+
         # Check if it's already a solid
         if occ_shape.ShapeType() == TopAbs_SOLID:
             return Solid(occ_shape)
-        
+
         # Try to create solid from shell
         if occ_shape.ShapeType() == TopAbs_SHELL:
             shell = topods.Shell(occ_shape)
             solid_maker = BRepBuilderAPI_MakeSolid(shell)
             if solid_maker.IsDone():
                 return Solid(solid_maker.Solid())
-        
+
         # Try to create solid from compound of faces
         faces = []
         explorer = TopExp_Explorer(occ_shape, TopAbs_FACE)
@@ -684,80 +743,82 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
             face = explorer.Current()
             faces.append(face)
             explorer.Next()
-        
+
         if faces:
             # Create shell from faces
             shell_maker = BRepBuilderAPI_MakeShell()
             for face in faces:
                 shell_maker.Add(face)
-            
+
             if shell_maker.IsDone():
                 shell = shell_maker.Shell()
                 # Create solid from shell
                 solid_maker = BRepBuilderAPI_MakeSolid(shell)
                 if solid_maker.IsDone():
                     return Solid(solid_maker.Solid())
-        
+
         return None
 
     @staticmethod
     def make_from_shell(shell):
         """
         Create a solid from a shell using PyOCC methods.
-        
+
         Args:
             shell: Shell object to convert to solid
-            
+
         Returns:
             Solid object or None if conversion fails
         """
         from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeSolid
-        
+
+        from .shell import Shell
+
         if isinstance(shell, Shell):
             occ_shell = shell.topods_shape()
         else:
             occ_shell = shell
-            
+
         solid_maker = BRepBuilderAPI_MakeSolid(occ_shell)
         if solid_maker.IsDone():
             return Solid(solid_maker.Solid())
-        
+
         return None
 
     @staticmethod
     def make_from_faces(faces):
         """
         Create a solid from a list of faces using PyOCC methods.
-        
+
         Args:
             faces: List of Face objects or TopoDS_Face objects
-            
+
         Returns:
             Solid object or None if creation fails
         """
         from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeShell, BRepBuilderAPI_MakeSolid
-        
+
         if not faces:
             return None
-        
+
         # Create shell from faces
         shell_maker = BRepBuilderAPI_MakeShell()
-        
+
         for face in faces:
-            if hasattr(face, 'topods_shape'):
+            if hasattr(face, "topods_shape"):
                 # It's a PyOCC Face object
                 shell_maker.Add(face.topods_shape())
             else:
                 # It's already a TopoDS_Face
                 shell_maker.Add(face)
-        
+
         if shell_maker.IsDone():
             shell = shell_maker.Shell()
             # Create solid from shell
             solid_maker = BRepBuilderAPI_MakeSolid(shell)
             if solid_maker.IsDone():
                 return Solid(solid_maker.Solid())
-        
+
         return None
 
     def find_closest_point_data(self, datum):
@@ -771,11 +832,10 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
             datum: Point to find closest point to (numpy array or list of 3 coordinates)
 
         Returns:
-            Tuple of (closest_point, closest_face, distance, uv_parameters):
+            Tuple of (closest_point, closest_face, distance):
             - closest_point: numpy array [x, y, z] of the closest point
             - closest_face: Face object containing the closest point
             - distance: distance from datum to closest point
-            - uv_parameters: UV coordinates on the closest face
         """
         try:
             # Validate input
@@ -785,9 +845,8 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
             datum_array = np.array(datum, dtype=float)
 
             # Search all faces to find closest point
-            min_distance = float('inf')
+            min_distance = float("inf")
             closest_point = None
-            closest_uv = None
             closest_face = None
 
             # Iterate through all faces
@@ -795,7 +854,7 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
             if not faces:
                 # No faces found, return the input point as fallback
                 logging.warning("No faces found in solid")
-                return datum_array, None, 0.0, None
+                return datum_array, None, 0.0
 
             for face in faces:
                 try:
@@ -804,7 +863,6 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
                     if distance < min_distance:
                         min_distance = distance
                         closest_point = point
-                        closest_uv = uv
                         closest_face = face
 
                         # Early termination if we find a point very close
@@ -820,14 +878,14 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
             if closest_face is None or closest_point is None:
                 # Fallback: return the input point
                 logging.warning("Could not find closest point on any face")
-                return datum_array, None, 0.0, None
+                return datum_array, None, 0.0
 
-            return closest_point, closest_face, min_distance, closest_uv
+            return closest_point, closest_face, min_distance
 
         except Exception as e:
             logging.error(f"Error in find_closest_point_data: {e}")
             # Fallback: return the input point
-            return np.array(datum, dtype=float), None, 0.0, None
+            return np.array(datum, dtype=float), None, 0.0
 
     def _detect_shape_type(self):
         """
@@ -869,14 +927,12 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
 
             # Cylinder detection: 2 planar faces (ends) + 1 cylindrical surface
             elif n_faces == 3:
-                if (face_types.get("cylinder", 0) == 1 and
-                    face_types.get("plane", 0) == 2):
+                if face_types.get("cylinder", 0) == 1 and face_types.get("plane", 0) == 2:
                     return "cylinder"
 
             # Cone detection: 1 planar face (base) + 1 conical surface
             elif n_faces == 2:
-                if (face_types.get("cone", 0) == 1 and
-                    face_types.get("plane", 0) == 1):
+                if face_types.get("cone", 0) == 1 and face_types.get("plane", 0) == 1:
                     return "cone"
 
             # Torus detection: 1 toroidal face
@@ -929,25 +985,25 @@ class Solid(EdgeContainerMixin, VertexContainerMixin,
             volume = self.volume()
             has_voids = "with voids" if self.has_voids() else "solid"
             return f"Solid({shape_type}, {n_faces} faces, volume={volume:.3f}, {has_voids})"
-        except:
+        except Exception:
             return "Solid(invalid)"
 
     def fuse(self, other):
         """
         Fuse this solid with another solid.
-        
+
         Args:
             other: Another Solid object
-            
+
         Returns:
             A new Solid representing the union
         """
         return Solid.union(self, other)
-    
+
     def clean(self):
         """
         Clean the solid by removing redundant geometry.
-        
+
         Returns:
             A new cleaned Solid
         """

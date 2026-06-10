@@ -5,19 +5,16 @@ This module provides functionality to extract display data from pyocc shapes
 for use with external viewers and renderers. It extracts geometric information
 in a format suitable for visualization systems.
 """
-import numpy as np
-from typing import Dict, List, Tuple, Optional, Any, Union
-from dataclasses import dataclass
 
-from OCC.Core.TopAbs import TopAbs_FACE, TopAbs_EDGE, TopAbs_VERTEX, TopAbs_REVERSED
-from OCC.Core.TopExp import TopExp_Explorer
-from OCC.Core.BRepMesh import BRepMesh_IncrementalMesh
+from dataclasses import dataclass, field
+from typing import List, Optional, Tuple, Union
+
+import numpy as np
 from OCC.Core.BRep import BRep_Tool
-from OCC.Core.Poly import Poly_Triangulation
-from OCC.Core.TColgp import TColgp_Array1OfPnt
-from OCC.Core.Quantity import Quantity_Color, Quantity_TOC_RGB
-from OCC.Core.gp import gp_Pnt
+from OCC.Core.BRepMesh import BRepMesh_IncrementalMesh
 from OCC.Core.Precision import precision_Confusion
+from OCC.Core.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_REVERSED, TopAbs_VERTEX
+from OCC.Core.TopExp import TopExp_Explorer
 
 from .geometry.geom_utils import gp_to_numpy
 
@@ -25,6 +22,7 @@ from .geometry.geom_utils import gp_to_numpy
 @dataclass
 class DisplayVertex:
     """Represents a vertex for display purposes."""
+
     position: np.ndarray
     index: int
 
@@ -32,8 +30,9 @@ class DisplayVertex:
 @dataclass
 class DisplayEdge:
     """Represents an edge for display purposes."""
+
     vertices: List[int]  # Indices into vertex list
-    points: np.ndarray   # Polyline points along edge
+    points: np.ndarray  # Polyline points along edge
     is_seam: bool = False
     is_boundary: bool = False
 
@@ -41,11 +40,12 @@ class DisplayEdge:
 @dataclass
 class DisplayFace:
     """Represents a face for display purposes."""
-    vertices: np.ndarray      # Vertex coordinates (Nx3)
-    triangles: np.ndarray     # Triangle indices (Mx3)
-    normals: np.ndarray       # Vertex normals (Nx3)
-    uv_coords: np.ndarray     # UV coordinates (Nx2)
-    face_normal: np.ndarray   # Face normal
+
+    vertices: np.ndarray  # Vertex coordinates (Nx3)
+    triangles: np.ndarray  # Triangle indices (Mx3)
+    normals: np.ndarray  # Vertex normals (Nx3)
+    uv_coords: np.ndarray  # UV coordinates (Nx2)
+    face_normal: np.ndarray  # Face normal
     area: float
     surface_type: str
 
@@ -53,16 +53,18 @@ class DisplayFace:
 @dataclass
 class DisplayMaterial:
     """Material properties for display."""
-    color: np.ndarray = np.array([0.7, 0.7, 0.7])  # RGB
+
+    color: np.ndarray = field(default_factory=lambda: np.array([0.7, 0.7, 0.7]))  # RGB
     transparency: float = 0.0
     shininess: float = 0.3
-    specular: np.ndarray = np.array([0.2, 0.2, 0.2])
-    ambient: np.ndarray = np.array([0.2, 0.2, 0.2])
+    specular: np.ndarray = field(default_factory=lambda: np.array([0.2, 0.2, 0.2]))
+    ambient: np.ndarray = field(default_factory=lambda: np.array([0.2, 0.2, 0.2]))
 
 
 @dataclass
 class DisplayShape:
     """Complete display representation of a shape."""
+
     vertices: List[DisplayVertex]
     edges: List[DisplayEdge]
     faces: List[DisplayFace]
@@ -121,7 +123,7 @@ class DisplayDataExtractor:
             faces=faces,
             material=material,
             bounding_box=bbox,
-            shape_type=self._get_shape_type(shape)
+            shape_type=self._get_shape_type(shape),
         )
 
     def extract_mesh_data(self, shape) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -170,15 +172,21 @@ class DisplayDataExtractor:
 
                     # Adjust for face orientation
                     if face.Orientation() == TopAbs_REVERSED:
-                        face_triangles.append([n1-1 + vertex_offset, n3-1 + vertex_offset, n2-1 + vertex_offset])
+                        face_triangles.append(
+                            [n1 - 1 + vertex_offset, n3 - 1 + vertex_offset, n2 - 1 + vertex_offset]
+                        )
                     else:
-                        face_triangles.append([n1-1 + vertex_offset, n2-1 + vertex_offset, n3-1 + vertex_offset])
+                        face_triangles.append(
+                            [n1 - 1 + vertex_offset, n2 - 1 + vertex_offset, n3 - 1 + vertex_offset]
+                        )
 
                 face_triangles = np.array(face_triangles)
                 all_triangles.append(face_triangles)
 
                 # Compute normals for this face's vertices
-                face_normals = self._compute_vertex_normals(face_vertices, face_triangles - vertex_offset)
+                face_normals = self._compute_vertex_normals(
+                    face_vertices, face_triangles - vertex_offset
+                )
                 all_normals.append(face_normals)
 
                 vertex_offset += len(face_vertices)
@@ -219,6 +227,7 @@ class DisplayDataExtractor:
             # Get edge polyline
             try:
                 from pyocc.edge import Edge
+
                 edge_obj = Edge(edge)
                 points = edge_obj.get_polyline(self.linear_deflection)
 
@@ -299,8 +308,9 @@ class DisplayDataExtractor:
     def _tessellate_shape(self, shape):
         """Tessellate a shape for display."""
         try:
-            mesh = BRepMesh_IncrementalMesh(shape.topods_shape(), self.linear_deflection,
-                                           False, self.angular_deflection)
+            mesh = BRepMesh_IncrementalMesh(
+                shape.topods_shape(), self.linear_deflection, False, self.angular_deflection
+            )
             mesh.Perform()
         except Exception:
             # Fallback with default parameters
@@ -354,23 +364,27 @@ class DisplayDataExtractor:
             # Get edge polyline
             try:
                 from pyocc.edge import Edge
+
                 edge_obj = Edge(edge)
                 points = edge_obj.get_polyline(self.linear_deflection)
                 points_array = np.array(points)
             except Exception:
                 # Fallback to simple line
                 if len(edge_vertices) >= 2:
-                    points_array = np.array([vertices[edge_vertices[0]].position,
-                                           vertices[edge_vertices[1]].position])
+                    points_array = np.array(
+                        [vertices[edge_vertices[0]].position, vertices[edge_vertices[1]].position]
+                    )
                 else:
                     points_array = np.empty((0, 3))
 
-            edges.append(DisplayEdge(
-                vertices=edge_vertices,
-                points=points_array,
-                is_seam=False,  # Could be enhanced to detect seams
-                is_boundary=True  # Could be enhanced to detect boundary vs internal
-            ))
+            edges.append(
+                DisplayEdge(
+                    vertices=edge_vertices,
+                    points=points_array,
+                    is_seam=False,  # Could be enhanced to detect seams
+                    is_boundary=True,  # Could be enhanced to detect boundary vs internal
+                )
+            )
 
             edge_explorer.Next()
 
@@ -417,9 +431,9 @@ class DisplayDataExtractor:
 
                     # Adjust for face orientation
                     if face.Orientation() == TopAbs_REVERSED:
-                        triangles.append([n1-1, n3-1, n2-1])
+                        triangles.append([n1 - 1, n3 - 1, n2 - 1])
                     else:
-                        triangles.append([n1-1, n2-1, n3-1])
+                        triangles.append([n1 - 1, n2 - 1, n3 - 1])
 
                 triangles = np.array(triangles)
 
@@ -432,15 +446,17 @@ class DisplayDataExtractor:
                 # Get surface type
                 surface_type = self._get_surface_type(face)
 
-                faces.append(DisplayFace(
-                    vertices=vertices,
-                    triangles=triangles,
-                    normals=normals,
-                    uv_coords=uv_coords,
-                    face_normal=face_normal,
-                    area=area,
-                    surface_type=surface_type
-                ))
+                faces.append(
+                    DisplayFace(
+                        vertices=vertices,
+                        triangles=triangles,
+                        normals=normals,
+                        uv_coords=uv_coords,
+                        face_normal=face_normal,
+                        area=area,
+                        surface_type=surface_type,
+                    )
+                )
 
             face_explorer.Next()
 
@@ -490,7 +506,9 @@ class DisplayDataExtractor:
 
         return vertex_normals
 
-    def _compute_face_properties(self, vertices: np.ndarray, triangles: np.ndarray) -> Tuple[np.ndarray, float]:
+    def _compute_face_properties(
+        self, vertices: np.ndarray, triangles: np.ndarray
+    ) -> Tuple[np.ndarray, float]:
         """Compute face normal and area."""
         if len(triangles) == 0:
             return np.array([0.0, 0.0, 1.0]), 0.0
@@ -540,6 +558,7 @@ class DisplayDataExtractor:
         """Get the surface type of a face."""
         try:
             from pyocc.face import Face
+
             face_obj = Face(face)
             return face_obj.surface_type()
         except Exception:
@@ -559,17 +578,17 @@ def create_color_array(color: Union[str, tuple, list, np.ndarray]) -> np.ndarray
     if isinstance(color, str):
         # Named colors
         color_map = {
-            'red': [1.0, 0.0, 0.0],
-            'green': [0.0, 1.0, 0.0],
-            'blue': [0.0, 0.0, 1.0],
-            'yellow': [1.0, 1.0, 0.0],
-            'magenta': [1.0, 0.0, 1.0],
-            'cyan': [0.0, 1.0, 1.0],
-            'white': [1.0, 1.0, 1.0],
-            'black': [0.0, 0.0, 0.0],
-            'gray': [0.5, 0.5, 0.5],
-            'orange': [1.0, 0.5, 0.0],
-            'purple': [0.5, 0.0, 0.5]
+            "red": [1.0, 0.0, 0.0],
+            "green": [0.0, 1.0, 0.0],
+            "blue": [0.0, 0.0, 1.0],
+            "yellow": [1.0, 1.0, 0.0],
+            "magenta": [1.0, 0.0, 1.0],
+            "cyan": [0.0, 1.0, 1.0],
+            "white": [1.0, 1.0, 1.0],
+            "black": [0.0, 0.0, 0.0],
+            "gray": [0.5, 0.5, 0.5],
+            "orange": [1.0, 0.5, 0.0],
+            "purple": [0.5, 0.0, 0.5],
         }
         return np.array(color_map.get(color.lower(), [0.7, 0.7, 0.7]))
 
@@ -606,13 +625,20 @@ def create_material(color=None, transparency=0.0, shininess=0.3) -> DisplayMater
         transparency=transparency,
         shininess=shininess,
         specular=color_array * 0.3,
-        ambient=color_array * 0.3
+        ambient=color_array * 0.3,
     )
 
 
-def get_shape_display_data(shape, color=None, transparency=0.0, include_normals=False,
-                           include_colors=False, include_texture_coords=False,
-                           deflection=None, angular_deflection=None):
+def get_shape_display_data(
+    shape,
+    color=None,
+    transparency=0.0,
+    include_normals=False,
+    include_colors=False,
+    include_texture_coords=False,
+    deflection=None,
+    angular_deflection=None,
+):
     """
     Extract display data from a shape.
 
@@ -632,42 +658,38 @@ def get_shape_display_data(shape, color=None, transparency=0.0, include_normals=
     # Create extractor with specified deflection values
     extractor = DisplayDataExtractor(
         linear_deflection=deflection if deflection is not None else 0.1,
-        angular_deflection=angular_deflection if angular_deflection is not None else 0.1
+        angular_deflection=angular_deflection if angular_deflection is not None else 0.1,
     )
 
     # Create material if color is provided
-    material = None
     if color is not None:
-        material = create_material(color, transparency)
+        create_material(color, transparency)
 
     # Extract mesh data
     vertices, triangles, normals = extractor.extract_mesh_data(shape)
 
     # Build result dictionary
-    result = {
-        'vertices': vertices,
-        'triangles': triangles
-    }
+    result = {"vertices": vertices, "triangles": triangles}
 
     # Add optional data
     if include_normals:
-        result['normals'] = normals
+        result["normals"] = normals
 
     if include_colors:
         if color is not None:
-            result['colors'] = np.tile(create_color_array(color), (len(vertices), 1))
+            result["colors"] = np.tile(create_color_array(color), (len(vertices), 1))
         else:
-            result['colors'] = np.tile(np.array([0.7, 0.7, 0.7]), (len(vertices), 1))
+            result["colors"] = np.tile(np.array([0.7, 0.7, 0.7]), (len(vertices), 1))
 
     if include_texture_coords:
         # Just provide default UV coordinates
-        result['texture_coords'] = np.zeros((len(vertices), 2))
+        result["texture_coords"] = np.zeros((len(vertices), 2))
 
     if color is not None and not include_colors:
-        result['color'] = create_color_array(color)
+        result["color"] = create_color_array(color)
 
     if transparency > 0:
-        result['transparency'] = transparency
+        result["transparency"] = transparency
 
     return result
 
@@ -706,7 +728,8 @@ def get_edge_display_data(edge, color=None, transparency=0.0, num_points=20):
 
     try:
         from pyocc.edge import Edge
-        edge_obj = Edge(edge.topods_shape() if hasattr(edge, 'topods_shape') else edge)
+
+        edge_obj = Edge(edge.topods_shape() if hasattr(edge, "topods_shape") else edge)
         points = edge_obj.get_polyline(deflection=0.1, num_points=num_points)
         points = np.array(points)
     except Exception:
@@ -714,15 +737,15 @@ def get_edge_display_data(edge, color=None, transparency=0.0, num_points=20):
         points, _ = extractor.extract_wireframe_data(edge)
 
     result = {
-        'vertices': points,
-        'points': points  # Include both 'vertices' and 'points' keys for compatibility
+        "vertices": points,
+        "points": points,  # Include both 'vertices' and 'points' keys for compatibility
     }
 
     if color is not None:
-        result['color'] = create_color_array(color)
+        result["color"] = create_color_array(color)
 
     if transparency > 0:
-        result['transparency'] = transparency
+        result["transparency"] = transparency
 
     return result
 
@@ -739,10 +762,7 @@ def extract_triangulation_data(shape):
     """
     extractor = DisplayDataExtractor()
     vertices, triangles, _ = extractor.extract_mesh_data(shape)
-    return {
-        'vertices': vertices,
-        'triangles': triangles
-    }
+    return {"vertices": vertices, "triangles": triangles}
 
 
 def extract_wireframe_data(shape, linear_deflection=0.1, angular_deflection=0.1):
@@ -759,10 +779,7 @@ def extract_wireframe_data(shape, linear_deflection=0.1, angular_deflection=0.1)
     """
     extractor = DisplayDataExtractor(linear_deflection, angular_deflection)
     points, lines = extractor.extract_wireframe_data(shape)
-    return {
-        'points': points,
-        'lines': lines
-    }
+    return {"points": points, "lines": lines}
 
 
 def compute_vertex_normals(vertices, triangles):

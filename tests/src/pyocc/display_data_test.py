@@ -1,17 +1,20 @@
 """
 Test cases for the display data extraction system.
 """
+
 import unittest
+
 import numpy as np
-from pyocc.solid import Solid
+
 from pyocc.display_data import (
-    get_shape_display_data,
-    get_face_display_data,
-    get_edge_display_data,
+    compute_vertex_normals,
     extract_triangulation_data,
     extract_wireframe_data,
-    compute_vertex_normals
+    get_edge_display_data,
+    get_face_display_data,
+    get_shape_display_data,
 )
+from pyocc.solid import Solid
 
 
 class TestDisplayData(unittest.TestCase):
@@ -28,11 +31,11 @@ class TestDisplayData(unittest.TestCase):
         display_data = get_shape_display_data(self.box)
 
         self.assertIsInstance(display_data, dict)
-        self.assertIn('vertices', display_data)
-        self.assertIn('triangles', display_data)
+        self.assertIn("vertices", display_data)
+        self.assertIn("triangles", display_data)
 
-        vertices = display_data['vertices']
-        triangles = display_data['triangles']
+        vertices = display_data["vertices"]
+        triangles = display_data["triangles"]
 
         self.assertIsInstance(vertices, np.ndarray)
         self.assertIsInstance(triangles, np.ndarray)
@@ -43,40 +46,33 @@ class TestDisplayData(unittest.TestCase):
 
     def test_shape_display_data_with_colors(self):
         """Test shape display data extraction with color information."""
-        display_data = get_shape_display_data(
-            self.sphere,
-            color=(0.8, 0.2, 0.4),
-            transparency=0.3
-        )
+        display_data = get_shape_display_data(self.sphere, color=(0.8, 0.2, 0.4), transparency=0.3)
 
         self.assertIsInstance(display_data, dict)
-        self.assertIn('vertices', display_data)
-        self.assertIn('triangles', display_data)
+        self.assertIn("vertices", display_data)
+        self.assertIn("triangles", display_data)
 
         # Color information should be included
-        if 'colors' in display_data:
-            colors = display_data['colors']
+        if "colors" in display_data:
+            colors = display_data["colors"]
             self.assertIsInstance(colors, np.ndarray)
             self.assertEqual(colors.shape[1], 3)  # RGB colors
 
-        if 'transparency' in display_data:
-            transparency = display_data['transparency']
+        if "transparency" in display_data:
+            transparency = display_data["transparency"]
             self.assertIsInstance(transparency, (float, np.ndarray))
 
     def test_shape_display_data_with_normals(self):
         """Test shape display data extraction with normal vectors."""
-        display_data = get_shape_display_data(
-            self.cylinder,
-            include_normals=True
-        )
+        display_data = get_shape_display_data(self.cylinder, include_normals=True)
 
         self.assertIsInstance(display_data, dict)
 
-        if 'normals' in display_data:
-            normals = display_data['normals']
+        if "normals" in display_data:
+            normals = display_data["normals"]
             self.assertIsInstance(normals, np.ndarray)
             self.assertEqual(normals.shape[1], 3)  # 3D normal vectors
-            self.assertEqual(normals.shape[0], display_data['vertices'].shape[0])
+            self.assertEqual(normals.shape[0], display_data["vertices"].shape[0])
 
     def test_face_display_data_extraction(self):
         """Test face-specific display data extraction."""
@@ -86,11 +82,11 @@ class TestDisplayData(unittest.TestCase):
             display_data = get_face_display_data(face)
 
             self.assertIsInstance(display_data, dict)
-            self.assertIn('vertices', display_data)
-            self.assertIn('triangles', display_data)
+            self.assertIn("vertices", display_data)
+            self.assertIn("triangles", display_data)
 
-            vertices = display_data['vertices']
-            triangles = display_data['triangles']
+            vertices = display_data["vertices"]
+            triangles = display_data["triangles"]
 
             self.assertIsInstance(vertices, np.ndarray)
             self.assertIsInstance(triangles, np.ndarray)
@@ -105,9 +101,9 @@ class TestDisplayData(unittest.TestCase):
             display_data = get_edge_display_data(edge)
 
             self.assertIsInstance(display_data, dict)
-            self.assertIn('points', display_data)
+            self.assertIn("points", display_data)
 
-            points = display_data['points']
+            points = display_data["points"]
             self.assertIsInstance(points, np.ndarray)
             self.assertEqual(points.shape[1], 3)  # 3D points
             self.assertGreater(points.shape[0], 1)  # At least 2 points
@@ -117,11 +113,11 @@ class TestDisplayData(unittest.TestCase):
         triangulation_data = extract_triangulation_data(self.sphere)
 
         self.assertIsInstance(triangulation_data, dict)
-        self.assertIn('vertices', triangulation_data)
-        self.assertIn('triangles', triangulation_data)
+        self.assertIn("vertices", triangulation_data)
+        self.assertIn("triangles", triangulation_data)
 
-        vertices = triangulation_data['vertices']
-        triangles = triangulation_data['triangles']
+        vertices = triangulation_data["vertices"]
+        triangles = triangulation_data["triangles"]
 
         self.assertIsInstance(vertices, np.ndarray)
         self.assertIsInstance(triangles, np.ndarray)
@@ -133,11 +129,11 @@ class TestDisplayData(unittest.TestCase):
         wireframe_data = extract_wireframe_data(self.box)
 
         self.assertIsInstance(wireframe_data, dict)
-        self.assertIn('points', wireframe_data)
-        self.assertIn('lines', wireframe_data)
+        self.assertIn("points", wireframe_data)
+        self.assertIn("lines", wireframe_data)
 
-        points = wireframe_data['points']
-        lines = wireframe_data['lines']
+        points = wireframe_data["points"]
+        lines = wireframe_data["lines"]
 
         self.assertIsInstance(points, np.ndarray)
         self.assertIsInstance(lines, np.ndarray)
@@ -147,8 +143,8 @@ class TestDisplayData(unittest.TestCase):
     def test_vertex_normals_computation(self):
         """Test vertex normal computation."""
         display_data = get_shape_display_data(self.sphere)
-        vertices = display_data['vertices']
-        triangles = display_data['triangles']
+        vertices = display_data["vertices"]
+        triangles = display_data["triangles"]
 
         normals = compute_vertex_normals(vertices, triangles)
 
@@ -167,8 +163,8 @@ class TestDisplayData(unittest.TestCase):
         for shape in shapes:
             display_data = get_shape_display_data(shape)
 
-            vertices = display_data['vertices']
-            triangles = display_data['triangles']
+            vertices = display_data["vertices"]
+            triangles = display_data["triangles"]
 
             # Check that triangle indices are valid
             max_vertex_index = vertices.shape[0] - 1
@@ -181,22 +177,14 @@ class TestDisplayData(unittest.TestCase):
     def test_display_data_with_different_resolutions(self):
         """Test display data extraction with different tessellation resolutions."""
         # Test with coarse tessellation
-        coarse_data = get_shape_display_data(
-            self.sphere,
-            deflection=0.1,
-            angular_deflection=0.5
-        )
+        coarse_data = get_shape_display_data(self.sphere, deflection=0.1, angular_deflection=0.5)
 
         # Test with fine tessellation
-        fine_data = get_shape_display_data(
-            self.sphere,
-            deflection=0.01,
-            angular_deflection=0.1
-        )
+        fine_data = get_shape_display_data(self.sphere, deflection=0.01, angular_deflection=0.1)
 
         # Fine tessellation should have more triangles
-        coarse_triangles = coarse_data['triangles'].shape[0]
-        fine_triangles = fine_data['triangles'].shape[0]
+        coarse_triangles = coarse_data["triangles"].shape[0]
+        fine_triangles = fine_data["triangles"].shape[0]
 
         self.assertGreater(fine_triangles, coarse_triangles)
 
@@ -209,8 +197,8 @@ class TestDisplayData(unittest.TestCase):
         data2 = get_shape_display_data(self.box)
 
         # Data should be identical
-        np.testing.assert_array_equal(data1['vertices'], data2['vertices'])
-        np.testing.assert_array_equal(data1['triangles'], data2['triangles'])
+        np.testing.assert_array_equal(data1["vertices"], data2["vertices"])
+        np.testing.assert_array_equal(data1["triangles"], data2["triangles"])
 
     def test_display_data_error_handling(self):
         """Test error handling in display data extraction."""
@@ -231,19 +219,20 @@ class TestDisplayData(unittest.TestCase):
         """Test display data extraction for larger/more complex shapes."""
         # Create a more complex shape
         try:
-            complex_shape = self.box.union(
-                self.sphere.translate(np.array([1.0, 1.0, 1.0]))
-            )
+            # Place the sphere at a box corner so part of it protrudes; a sphere at
+            # the box centre would be fully enclosed and the union would just be the
+            # box (no curved surface, too few triangles to be a "complex" shape).
+            complex_shape = self.box.union(self.sphere.translate(np.array([2.0, 2.0, 2.0])))
 
             display_data = get_shape_display_data(complex_shape)
 
             self.assertIsInstance(display_data, dict)
-            self.assertIn('vertices', display_data)
-            self.assertIn('triangles', display_data)
+            self.assertIn("vertices", display_data)
+            self.assertIn("triangles", display_data)
 
             # Should have more data than simple shapes
-            vertices = display_data['vertices']
-            triangles = display_data['triangles']
+            vertices = display_data["vertices"]
+            triangles = display_data["triangles"]
 
             self.assertGreater(vertices.shape[0], 20)  # Should have many vertices
             self.assertGreater(triangles.shape[0], 20)  # Should have many triangles
@@ -257,8 +246,8 @@ class TestDisplayData(unittest.TestCase):
         # This is a basic test to ensure we're not creating excessive data
         display_data = get_shape_display_data(self.sphere)
 
-        vertices = display_data['vertices']
-        triangles = display_data['triangles']
+        vertices = display_data["vertices"]
+        triangles = display_data["triangles"]
 
         # Check reasonable limits (adjust based on actual requirements)
         self.assertLess(vertices.shape[0], 10000)  # Not too many vertices
@@ -268,23 +257,20 @@ class TestDisplayData(unittest.TestCase):
         """Test different output formats for display data."""
         # Test default format
         display_data = get_shape_display_data(self.box)
-        self.assertIn('vertices', display_data)
-        self.assertIn('triangles', display_data)
+        self.assertIn("vertices", display_data)
+        self.assertIn("triangles", display_data)
 
         # Test with additional data
         display_data = get_shape_display_data(
-            self.box,
-            include_normals=True,
-            include_colors=True,
-            include_texture_coords=False
+            self.box, include_normals=True, include_colors=True, include_texture_coords=False
         )
 
-        if 'normals' in display_data:
-            self.assertIsInstance(display_data['normals'], np.ndarray)
+        if "normals" in display_data:
+            self.assertIsInstance(display_data["normals"], np.ndarray)
 
-        if 'colors' in display_data:
-            self.assertIsInstance(display_data['colors'], np.ndarray)
+        if "colors" in display_data:
+            self.assertIsInstance(display_data["colors"], np.ndarray)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

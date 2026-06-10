@@ -1,12 +1,15 @@
 """
 Test cases for the Graph and topological analysis system.
 """
+
 import unittest
+
 import numpy as np
-from pyocc.solid import Solid
-from pyocc.graph import FaceAdjacencyGraph, VertexAdjacencyGraph
+
 from pyocc.edge import Edge
 from pyocc.face import Face
+from pyocc.graph import FaceAdjacencyGraph, VertexAdjacencyGraph
+from pyocc.solid import Solid
 from pyocc.vertex import Vertex
 
 
@@ -23,7 +26,7 @@ class TestGraph(unittest.TestCase):
         box2 = Solid.make_box(1.0, 1.0, 1.0).translate(np.array([0.5, 0.0, 0.0]))
         try:
             self.complex_shape = box1.union(box2)
-        except:
+        except Exception:
             self.complex_shape = box1  # Fallback if union fails
 
     def test_face_adjacency_graph_creation(self):
@@ -314,9 +317,9 @@ class TestGraph(unittest.TestCase):
 
         # Test analyze_connectivity
         connectivity = graph.analyze_connectivity()
-        self.assertIn('connected_components', connectivity)
-        self.assertIn('num_components', connectivity)
-        self.assertIn('is_connected', connectivity)
+        self.assertIn("connected_components", connectivity)
+        self.assertIn("num_components", connectivity)
+        self.assertIn("is_connected", connectivity)
 
         # Test find_boundary_faces
         boundary_faces = graph.find_boundary_faces()
@@ -332,13 +335,13 @@ class TestGraph(unittest.TestCase):
 
         # Test analyze_connectivity
         connectivity = graph.analyze_connectivity()
-        self.assertIn('connected_components', connectivity)
+        self.assertIn("connected_components", connectivity)
 
         # Test find_valence_anomalies
         anomalies = graph.find_valence_anomalies(expected_valence=3)
-        self.assertIn('high_valence', anomalies)
-        self.assertIn('low_valence', anomalies)
-        self.assertIn('valence_distribution', anomalies)
+        self.assertIn("high_valence", anomalies)
+        self.assertIn("low_valence", anomalies)
+        self.assertIn("valence_distribution", anomalies)
 
     def test_standalone_analysis_functions(self):
         """Test standalone analysis functions."""
@@ -349,10 +352,12 @@ class TestGraph(unittest.TestCase):
 
         # Test analyze_connectivity
         face_connectivity = pyocc.graph.analyze_connectivity(face_graph.get_nx_graph(), "face")
-        self.assertIn('is_connected', face_connectivity)
+        self.assertIn("is_connected", face_connectivity)
 
-        vertex_connectivity = pyocc.graph.analyze_connectivity(vertex_graph.get_nx_graph(), "vertex")
-        self.assertIn('is_connected', vertex_connectivity)
+        vertex_connectivity = pyocc.graph.analyze_connectivity(
+            vertex_graph.get_nx_graph(), "vertex"
+        )
+        self.assertIn("is_connected", vertex_connectivity)
 
         # Test find_boundary_faces
         boundary_faces = pyocc.graph.find_boundary_faces(face_graph.get_nx_graph())
@@ -379,7 +384,9 @@ class TestGraph(unittest.TestCase):
             # Test get_shared_edge
             if neighbors:
                 neighbor_id = neighbors[0]
-                shared_edge = pyocc.graph.get_shared_edge(face_graph.get_nx_graph(), face_id, neighbor_id)
+                shared_edge = pyocc.graph.get_shared_edge(
+                    face_graph.get_nx_graph(), face_id, neighbor_id
+                )
                 # Edge might be None or an Edge object
                 if shared_edge is not None:
                     self.assertIsInstance(shared_edge, Edge)
@@ -411,8 +418,7 @@ class TestGraph(unittest.TestCase):
         try:
             # Create a simple edge
             line_edge = Edge.make_line_from_points(
-                np.array([0.0, 0.0, 0.0]),
-                np.array([1.0, 0.0, 0.0])
+                np.array([0.0, 0.0, 0.0]), np.array([1.0, 0.0, 0.0])
             )
 
             # Try to create graphs from edge (might have unusual topology)
@@ -436,31 +442,31 @@ class TestGraph(unittest.TestCase):
         nx_face_graph = face_graph.get_nx_graph()
         for node_id in nx_face_graph.nodes():
             node_data = nx_face_graph.nodes[node_id]
-            self.assertIn('face', node_data)
-            face_obj = node_data['face']
+            self.assertIn("face", node_data)
+            face_obj = node_data["face"]
             self.assertIsInstance(face_obj, Face)
 
         # Test face graph edge data
         for edge in nx_face_graph.edges(data=True):
             node1, node2, edge_data = edge
-            if 'edge' in edge_data:
-                self.assertIsInstance(edge_data['edge'], Edge)
-            if 'continuity' in edge_data:
-                self.assertIsInstance(edge_data['continuity'], str)
+            if "edge" in edge_data:
+                self.assertIsInstance(edge_data["edge"], Edge)
+            if "continuity" in edge_data:
+                self.assertIsInstance(edge_data["continuity"], str)
 
         # Test vertex graph node data
         nx_vertex_graph = vertex_graph.get_nx_graph()
         for node_id in nx_vertex_graph.nodes():
             node_data = nx_vertex_graph.nodes[node_id]
-            self.assertIn('vertex', node_data)
-            vertex_obj = node_data['vertex']
+            self.assertIn("vertex", node_data)
+            vertex_obj = node_data["vertex"]
             self.assertIsInstance(vertex_obj, Vertex)
 
         # Test vertex graph edge data
         for edge in nx_vertex_graph.edges(data=True):
             node1, node2, edge_data = edge
-            if 'edge' in edge_data:
-                self.assertIsInstance(edge_data['edge'], Edge)
+            if "edge" in edge_data:
+                self.assertIsInstance(edge_data["edge"], Edge)
 
     def test_graph_metrics_and_analysis(self):
         """Test various graph metrics and analysis functions."""
@@ -472,21 +478,27 @@ class TestGraph(unittest.TestCase):
         vertex_connectivity = vertex_graph.analyze_connectivity()
 
         # Check structure of connectivity results
-        required_keys = ['connected_components', 'num_components', 'largest_component_size',
-                         'is_connected', 'node_degrees', 'avg_degree']
+        required_keys = [
+            "connected_components",
+            "num_components",
+            "largest_component_size",
+            "is_connected",
+            "node_degrees",
+            "avg_degree",
+        ]
 
         for key in required_keys:
             self.assertIn(key, face_connectivity)
             self.assertIn(key, vertex_connectivity)
 
         # Test that box is connected
-        self.assertTrue(face_connectivity['is_connected'])
-        self.assertTrue(vertex_connectivity['is_connected'])
+        self.assertTrue(face_connectivity["is_connected"])
+        self.assertTrue(vertex_connectivity["is_connected"])
 
         # Test degree analysis
-        self.assertIsInstance(face_connectivity['node_degrees'], dict)
-        self.assertIsInstance(face_connectivity['avg_degree'], (int, float))
-        self.assertGreater(face_connectivity['avg_degree'], 0)
+        self.assertIsInstance(face_connectivity["node_degrees"], dict)
+        self.assertIsInstance(face_connectivity["avg_degree"], (int, float))
+        self.assertGreater(face_connectivity["avg_degree"], 0)
 
     def test_boundary_and_anomaly_detection(self):
         """Test boundary face and vertex anomaly detection."""
@@ -502,12 +514,12 @@ class TestGraph(unittest.TestCase):
         # Test vertex valence anomalies
         anomalies = vertex_graph.find_valence_anomalies(expected_valence=3)
         self.assertIsInstance(anomalies, dict)
-        self.assertIn('high_valence', anomalies)
-        self.assertIn('low_valence', anomalies)
-        self.assertIn('valence_distribution', anomalies)
+        self.assertIn("high_valence", anomalies)
+        self.assertIn("low_valence", anomalies)
+        self.assertIn("valence_distribution", anomalies)
 
         # Test valence distribution
-        valence_dist = anomalies['valence_distribution']
+        valence_dist = anomalies["valence_distribution"]
         self.assertIsInstance(valence_dist, dict)
         # All values in distribution should be positive
         for count in valence_dist.values():
@@ -516,7 +528,7 @@ class TestGraph(unittest.TestCase):
     def test_graph_robustness(self):
         """Test graph robustness with edge cases."""
         # Test with complex shape if available
-        if hasattr(self, 'complex_shape') and self.complex_shape is not None:
+        if hasattr(self, "complex_shape") and self.complex_shape is not None:
             try:
                 face_graph = FaceAdjacencyGraph(self.complex_shape)
                 vertex_graph = VertexAdjacencyGraph(self.complex_shape)
@@ -529,12 +541,12 @@ class TestGraph(unittest.TestCase):
                 face_conn = face_graph.analyze_connectivity()
                 vertex_conn = vertex_graph.analyze_connectivity()
 
-                self.assertIsInstance(face_conn['is_connected'], bool)
-                self.assertIsInstance(vertex_conn['is_connected'], bool)
+                self.assertIsInstance(face_conn["is_connected"], bool)
+                self.assertIsInstance(vertex_conn["is_connected"], bool)
 
             except Exception as e:
                 self.skipTest(f"Complex shape graph analysis failed: {e}")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

@@ -1,13 +1,16 @@
 """
 Test cases for the Viewer and visualization system.
 """
-import unittest
-import numpy as np
-import tempfile
+
 import os
+import tempfile
+import unittest
+
+import numpy as np
+
+from pyocc.display_data import get_shape_display_data
 from pyocc.solid import Solid
 from pyocc.viewer import OffscreenRenderer
-from pyocc.display_data import get_shape_display_data
 
 
 class TestViewer(unittest.TestCase):
@@ -74,7 +77,7 @@ class TestViewer(unittest.TestCase):
             renderer.fit()
 
             # Export to temporary file
-            with tempfile.NamedTemporaryFile(suffix='.png', delete=False) as f:
+            with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as f:
                 temp_file = f.name
 
             try:
@@ -101,9 +104,7 @@ class TestViewer(unittest.TestCase):
 
             # Test lighting
             renderer.add_directional_light(
-                direction=np.array([1.0, 1.0, -1.0]),
-                color=(1.0, 1.0, 1.0),
-                intensity=1.0
+                direction=np.array([1.0, 1.0, -1.0]), color=(1.0, 1.0, 1.0), intensity=1.0
             )
 
             # Test antialiasing
@@ -141,11 +142,11 @@ class TestViewer(unittest.TestCase):
         display_data = get_shape_display_data(self.box)
 
         self.assertIsInstance(display_data, dict)
-        self.assertIn('vertices', display_data)
-        self.assertIn('triangles', display_data)
+        self.assertIn("vertices", display_data)
+        self.assertIn("triangles", display_data)
 
-        vertices = display_data['vertices']
-        triangles = display_data['triangles']
+        vertices = display_data["vertices"]
+        triangles = display_data["triangles"]
 
         self.assertIsInstance(vertices, np.ndarray)
         self.assertIsInstance(triangles, np.ndarray)
@@ -154,18 +155,14 @@ class TestViewer(unittest.TestCase):
 
     def test_display_data_with_colors(self):
         """Test display data extraction with colors."""
-        display_data = get_shape_display_data(
-            self.sphere,
-            color=(0.8, 0.2, 0.5),
-            transparency=0.3
-        )
+        display_data = get_shape_display_data(self.sphere, color=(0.8, 0.2, 0.5), transparency=0.3)
 
         self.assertIsInstance(display_data, dict)
-        self.assertIn('vertices', display_data)
-        self.assertIn('triangles', display_data)
+        self.assertIn("vertices", display_data)
+        self.assertIn("triangles", display_data)
 
-        if 'colors' in display_data:
-            colors = display_data['colors']
+        if "colors" in display_data:
+            colors = display_data["colors"]
             self.assertIsInstance(colors, np.ndarray)
 
     def test_multiple_shapes_display(self):
@@ -211,5 +208,5 @@ class TestViewer(unittest.TestCase):
             self.skipTest(f"Display system not available: {e}")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

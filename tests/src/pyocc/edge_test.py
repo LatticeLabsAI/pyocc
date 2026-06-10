@@ -1,17 +1,18 @@
 """
 Tests for the edge.py module containing Edge implementation.
 """
+
 import unittest
+
 import numpy as np
-from OCC.Core.TopoDS import TopoDS_Edge
 from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeEdge
-from OCC.Core.gp import gp_Pnt, gp_Dir, gp_Ax1, gp_Lin, gp_Circ, gp
-from OCC.Core.GeomAbs import GeomAbs_Line, GeomAbs_Circle
-from OCC.Core.GC import GC_MakeSegment, GC_MakeCircle
+from OCC.Core.GC import GC_MakeSegment
+from OCC.Core.GeomAbs import GeomAbs_Circle, GeomAbs_Line
+from OCC.Core.gp import gp, gp_Circ, gp_Pnt
 
 from pyocc.edge import Edge
-from pyocc.solid import Solid
 from pyocc.geometry.interval import Interval
+from pyocc.solid import Solid
 
 
 class EdgeTest(unittest.TestCase):
@@ -54,7 +55,7 @@ class EdgeTest(unittest.TestCase):
         # Circle bounds should span full circle
         bounds = self.circle_edge.u_bounds()
         self.assertIsInstance(bounds, Interval)
-        self.assertGreaterEqual(bounds.length(), 2*np.pi)  # Length should be >= 2π
+        self.assertGreaterEqual(bounds.length(), 2 * np.pi)  # Length should be >= 2π
 
     def test_length(self):
         """Test length calculation."""
@@ -64,7 +65,7 @@ class EdgeTest(unittest.TestCase):
 
         # Circle length
         circle_length = self.circle_edge.length()
-        self.assertAlmostEqual(circle_length, 2*np.pi*5.0, places=5)  # 2πr
+        self.assertAlmostEqual(circle_length, 2 * np.pi * 5.0, places=5)  # 2πr
 
     def test_point_and_tangent(self):
         """Test point and tangent calculation."""
@@ -83,6 +84,18 @@ class EdgeTest(unittest.TestCase):
         # First derivative
         d0 = self.line_edge.first_derivative(0.0)
         self.assertTrue(np.linalg.norm(d0) > 0)  # Non-zero derivative
+
+    def test_point_raw_parameter(self):
+        """Regression: point() with a raw curve parameter (outside the normalized 0..1 range).
+
+        The raw-parameter branch previously read Interval.start/.end, which do not
+        exist (Interval exposes .a/.b), raising an AttributeError that callers such
+        as ugrid silently swallowed and replaced with default points. line_edge
+        spans (0,0,0)->(10,0,0) with u_bounds == [0, 10], so raw parameters 5 and 10
+        must evaluate to the real points on the curve.
+        """
+        np.testing.assert_array_almost_equal(self.line_edge.point(5.0), [5, 0, 0], decimal=5)
+        np.testing.assert_array_almost_equal(self.line_edge.point(10.0), [10, 0, 0], decimal=5)
 
     def test_closed_and_periodic(self):
         """Test closed and periodic properties."""
@@ -123,7 +136,7 @@ class EdgeTest(unittest.TestCase):
 
         # Check all points are on circle (radius = 5)
         for pt in points:
-            radius = np.sqrt(pt[0]**2 + pt[1]**2)  # XY plane circle
+            radius = np.sqrt(pt[0] ** 2 + pt[1] ** 2)  # XY plane circle
             self.assertAlmostEqual(radius, 5.0, places=4)
 
     def test_closest_point(self):
@@ -157,5 +170,5 @@ class EdgeTest(unittest.TestCase):
         self.assertTrue("closed" in str(self.circle_edge))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

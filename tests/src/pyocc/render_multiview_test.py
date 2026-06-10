@@ -1,20 +1,22 @@
 """
 Test cases for the batch rendering and multiview system.
 """
-import unittest
-import tempfile
+
 import os
+import tempfile
+import unittest
+
 import numpy as np
-from pathlib import Path
-from pyocc.solid import Solid
+
 from pyocc.batch.render_multiview import (
-    ViewAngle,
-    RenderSettings,
-    MultiViewRenderer,
     BatchProcessor,
+    MultiViewRenderer,
+    RenderSettings,
+    ViewAngle,
     create_comparison_grid,
-    render_animation_frames
+    render_animation_frames,
 )
+from pyocc.solid import Solid
 
 
 class TestRenderMultiview(unittest.TestCase):
@@ -32,6 +34,7 @@ class TestRenderMultiview(unittest.TestCase):
     def tearDown(self):
         """Clean up temporary files."""
         import shutil
+
         if os.path.exists(self.temp_dir):
             shutil.rmtree(self.temp_dir)
 
@@ -50,10 +53,7 @@ class TestRenderMultiview(unittest.TestCase):
 
         # Test custom settings
         custom_settings = RenderSettings(
-            width=800,
-            height=600,
-            background_color=(1.0, 1.0, 1.0),
-            use_antialiasing=False
+            width=800, height=600, background_color=(1.0, 1.0, 1.0), use_antialiasing=False
         )
         self.assertEqual(custom_settings.width, 800)
         self.assertEqual(custom_settings.height, 600)
@@ -76,11 +76,7 @@ class TestRenderMultiview(unittest.TestCase):
             renderer = MultiViewRenderer(settings)
 
             # Test rendering different standard views
-            views_to_test = [
-                ViewAngle.FRONT,
-                ViewAngle.TOP,
-                ViewAngle.ISOMETRIC
-            ]
+            views_to_test = [ViewAngle.FRONT, ViewAngle.TOP, ViewAngle.ISOMETRIC]
 
             for view_angle in views_to_test:
                 output_path = os.path.join(self.temp_dir, f"test_{view_angle.value}.png")
@@ -107,11 +103,7 @@ class TestRenderMultiview(unittest.TestCase):
 
             output_path = os.path.join(self.temp_dir, "custom_view.png")
             renderer.render_custom_view(
-                self.sphere,
-                camera_position,
-                target_position,
-                up_vector,
-                output_path
+                self.sphere, camera_position, target_position, up_vector, output_path
             )
 
             self.assertTrue(os.path.exists(output_path))
@@ -158,19 +150,13 @@ class TestRenderMultiview(unittest.TestCase):
             shape_names = ["box", "sphere", "cylinder"]
 
             processor.process_shapes(
-                shapes,
-                shape_names,
-                self.temp_dir,
-                [ViewAngle.FRONT, ViewAngle.ISOMETRIC]
+                shapes, shape_names, self.temp_dir, [ViewAngle.FRONT, ViewAngle.ISOMETRIC]
             )
 
             # Check that files were created for each shape and view
             for shape_name in shape_names:
                 for view in [ViewAngle.FRONT, ViewAngle.ISOMETRIC]:
-                    expected_file = os.path.join(
-                        self.temp_dir,
-                        f"{shape_name}_{view.value}.png"
-                    )
+                    expected_file = os.path.join(self.temp_dir, f"{shape_name}_{view.value}.png")
                     self.assertTrue(os.path.exists(expected_file))
 
         except Exception as e:
@@ -186,11 +172,7 @@ class TestRenderMultiview(unittest.TestCase):
             output_path = os.path.join(self.temp_dir, "comparison_grid.png")
 
             create_comparison_grid(
-                shapes,
-                shape_names,
-                output_path,
-                grid_size=(2, 1),
-                image_size=(300, 300)
+                shapes, shape_names, output_path, grid_size=(2, 1), image_size=(300, 300)
             )
 
             self.assertTrue(os.path.exists(output_path))
@@ -205,7 +187,7 @@ class TestRenderMultiview(unittest.TestCase):
         try:
             # Create transformation sequence (rotation)
             num_frames = 8
-            angles = np.linspace(0, 2*np.pi, num_frames, endpoint=False)
+            angles = np.linspace(0, 2 * np.pi, num_frames, endpoint=False)
 
             transformations = []
             for angle in angles:
@@ -220,12 +202,7 @@ class TestRenderMultiview(unittest.TestCase):
             output_dir = os.path.join(self.temp_dir, "animation_frames")
             os.makedirs(output_dir, exist_ok=True)
 
-            render_animation_frames(
-                self.box,
-                transformations,
-                output_dir,
-                image_size=(200, 200)
-            )
+            render_animation_frames(self.box, transformations, output_dir, image_size=(200, 200))
 
             # Check that frame files were created
             for i in range(num_frames):
@@ -260,19 +237,11 @@ class TestRenderMultiview(unittest.TestCase):
             shapes = [self.box, self.sphere, self.cylinder]
             shape_names = ["box", "sphere", "cylinder"]
 
-            processor.process_shapes_parallel(
-                shapes,
-                shape_names,
-                self.temp_dir,
-                [ViewAngle.FRONT]
-            )
+            processor.process_shapes_parallel(shapes, shape_names, self.temp_dir, [ViewAngle.FRONT])
 
             # Check that files were created
             for shape_name in shape_names:
-                expected_file = os.path.join(
-                    self.temp_dir,
-                    f"{shape_name}_front.png"
-                )
+                expected_file = os.path.join(self.temp_dir, f"{shape_name}_front.png")
                 self.assertTrue(os.path.exists(expected_file))
 
         except Exception as e:
@@ -297,7 +266,7 @@ class TestRenderMultiview(unittest.TestCase):
                 jpeg_path = os.path.join(self.temp_dir, "test.jpg")
                 jpeg_renderer.render_view(self.box, ViewAngle.FRONT, jpeg_path)
                 self.assertTrue(os.path.exists(jpeg_path))
-            except:
+            except Exception:
                 pass  # JPEG might not be supported
 
         except Exception as e:
@@ -309,10 +278,7 @@ class TestRenderMultiview(unittest.TestCase):
         try:
             # High quality settings
             hq_settings = RenderSettings(
-                width=800,
-                height=600,
-                use_antialiasing=True,
-                use_shadows=True
+                width=800, height=600, use_antialiasing=True, use_shadows=True
             )
 
             hq_renderer = MultiViewRenderer(hq_settings)
@@ -321,10 +287,7 @@ class TestRenderMultiview(unittest.TestCase):
 
             # Low quality settings
             lq_settings = RenderSettings(
-                width=400,
-                height=300,
-                use_antialiasing=False,
-                use_shadows=False
+                width=400, height=300, use_antialiasing=False, use_shadows=False
             )
 
             lq_renderer = MultiViewRenderer(lq_settings)
@@ -385,15 +348,10 @@ class TestRenderMultiview(unittest.TestCase):
                 shape_names.append(f"box_{i}")
 
             # Process all shapes (should not run out of memory)
-            processor.process_shapes(
-                many_shapes,
-                shape_names,
-                self.temp_dir,
-                [ViewAngle.FRONT]
-            )
+            processor.process_shapes(many_shapes, shape_names, self.temp_dir, [ViewAngle.FRONT])
 
             # Check that some files were created
-            created_files = [f for f in os.listdir(self.temp_dir) if f.endswith('.png')]
+            created_files = [f for f in os.listdir(self.temp_dir) if f.endswith(".png")]
             self.assertGreater(len(created_files), 0)
 
         except Exception as e:
@@ -401,5 +359,5 @@ class TestRenderMultiview(unittest.TestCase):
             self.skipTest(f"Display system not available: {e}")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

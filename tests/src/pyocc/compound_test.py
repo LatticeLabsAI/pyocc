@@ -1,21 +1,16 @@
 """
 Tests for the compound.py module containing Compound implementation.
 """
-import unittest
+
 import os
 import tempfile
-import numpy as np
-from OCC.Core.TopoDS import TopoDS_Compound
-# Use just the import without the specific class since it appears to be missing in this version
-from OCC.Core import BRepBuilderAPI
+import unittest
 
 from pyocc.compound import Compound
-from pyocc.solid import Solid
-from pyocc.shell import Shell
-from pyocc.face import Face
 from pyocc.edge import Edge
-from pyocc.vertex import Vertex
+from pyocc.face import Face
 from pyocc.geometry.box import Box
+from pyocc.solid import Solid
 
 
 class CompoundTest(unittest.TestCase):
@@ -202,5 +197,5 @@ class CompoundTest(unittest.TestCase):
         self.assertTrue("3 edges" in edge_compound_str)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

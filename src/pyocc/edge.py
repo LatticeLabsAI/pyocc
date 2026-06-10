@@ -3,23 +3,32 @@ Edge implementation for pyocc.
 
 This module provides the Edge class which represents a curve in 3D space.
 """
-import numpy as np
+
 import logging
-from OCC.Core.TopoDS import TopoDS_Edge
+
+import numpy as np
 from OCC.Core.BRep import BRep_Tool
 from OCC.Core.BRepAdaptor import BRepAdaptor_Curve
 from OCC.Core.GCPnts import GCPnts_AbscissaPoint, GCPnts_UniformAbscissa
 from OCC.Core.GeomAbs import (
-    GeomAbs_Line, GeomAbs_Circle, GeomAbs_Ellipse, GeomAbs_Hyperbola,
-    GeomAbs_Parabola, GeomAbs_BezierCurve, GeomAbs_BSplineCurve,
-    GeomAbs_OtherCurve
+    GeomAbs_BezierCurve,
+    GeomAbs_BSplineCurve,
+    GeomAbs_Circle,
+    GeomAbs_Ellipse,
+    GeomAbs_Hyperbola,
+    GeomAbs_Line,
+    GeomAbs_OtherCurve,
+    GeomAbs_Parabola,
 )
 from OCC.Core.ShapeAnalysis import ShapeAnalysis_Edge
+from OCC.Core.TopoDS import TopoDS_Edge
 
+from .base import VertexContainerMixin
 from .geometry.interval import Interval
+from .shape import Shape
 
 
-class Edge:
+class Edge(Shape, VertexContainerMixin):
     """
     An edge representing a curve in 3D space.
 
@@ -39,9 +48,8 @@ class Edge:
         Returns:
             Edge object representing the line
         """
-        from OCC.Core.gp import gp_Pnt
         from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeEdge
-        from .vertex import Vertex
+        from OCC.Core.gp import gp_Pnt
 
         # Create OCC points
         start_pnt = gp_Pnt(float(start_point[0]), float(start_point[1]), float(start_point[2]))
@@ -67,8 +75,7 @@ class Edge:
         from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeEdge
 
         edge_maker = BRepBuilderAPI_MakeEdge(
-            start_vertex.topods_vertex(),
-            end_vertex.topods_vertex()
+            start_vertex.topods_vertex(), end_vertex.topods_vertex()
         )
         if not edge_maker.IsDone():
             return None
@@ -88,8 +95,8 @@ class Edge:
         Returns:
             Edge object representing the circle
         """
-        from OCC.Core.gp import gp_Circ, gp_Ax2, gp_Pnt, gp_Dir
         from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeEdge
+        from OCC.Core.gp import gp_Ax2, gp_Circ, gp_Dir, gp_Pnt
 
         # Create center point
         center_pnt = gp_Pnt(float(center[0]), float(center[1]), float(center[2]))
@@ -125,9 +132,9 @@ class Edge:
         Returns:
             Edge object representing the arc, or None if creation fails
         """
-        from OCC.Core.gp import gp_Pnt
-        from OCC.Core.GC import GC_MakeArcOfCircle
         from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeEdge
+        from OCC.Core.GC import GC_MakeArcOfCircle
+        from OCC.Core.gp import gp_Pnt
 
         try:
             # Create OCC points
@@ -217,7 +224,7 @@ class Edge:
         """
         try:
             curve_result = BRep_Tool.Curve(self._shape)  # type: ignore
-            
+
             # Handle different return types from BRep_Tool.Curve
             if isinstance(curve_result, tuple):
                 if len(curve_result) == 3:
@@ -228,7 +235,9 @@ class Edge:
                     # If only 2 values returned, assume last parameter is same as first
                     return curve
                 else:
-                    raise ValueError(f"BRep_Tool.Curve returned unexpected tuple length: {len(curve_result)}")
+                    raise ValueError(
+                        f"BRep_Tool.Curve returned unexpected tuple length: {len(curve_result)}"
+                    )
             else:
                 # Single value returned
                 return curve_result
@@ -252,24 +261,31 @@ class Edge:
 
             if curve_type == GeomAbs_Line:
                 from OCC.Core.Geom import Geom_Line
+
                 return Geom_Line.DownCast(curve)  # type: ignore
             elif curve_type == GeomAbs_Circle:
                 from OCC.Core.Geom import Geom_Circle
+
                 return Geom_Circle.DownCast(curve)  # type: ignore
             elif curve_type == GeomAbs_Ellipse:
                 from OCC.Core.Geom import Geom_Ellipse
+
                 return Geom_Ellipse.DownCast(curve)  # type: ignore
             elif curve_type == GeomAbs_Hyperbola:
                 from OCC.Core.Geom import Geom_Hyperbola
+
                 return Geom_Hyperbola.DownCast(curve)  # type: ignore
             elif curve_type == GeomAbs_Parabola:
                 from OCC.Core.Geom import Geom_Parabola
+
                 return Geom_Parabola.DownCast(curve)  # type: ignore
             elif curve_type == GeomAbs_BezierCurve:
                 from OCC.Core.Geom import Geom_BezierCurve
+
                 return Geom_BezierCurve.DownCast(curve)  # type: ignore
             elif curve_type == GeomAbs_BSplineCurve:
                 from OCC.Core.Geom import Geom_BSplineCurve
+
                 return Geom_BSplineCurve.DownCast(curve)  # type: ignore
             else:
                 # Return the generic curve for other types
@@ -332,7 +348,7 @@ class Edge:
                 param = bounds.interpolate(u)
             else:
                 # Actual parameter value - clamp to bounds
-                param = max(bounds.start, min(bounds.end, float(u)))  # type: ignore
+                param = max(bounds.a, min(bounds.b, float(u)))  # type: ignore
         else:
             raise ValueError(f"Parameter u must be a number, got {type(u)}")
 
@@ -358,13 +374,13 @@ class Edge:
         adaptor = self._get_adaptor_curve()
 
         # Get first derivative
-        pnt = adaptor.Value(param)
+        adaptor.Value(param)
         vec = adaptor.DN(param, 1)
 
         # Normalize to unit vector
-        mag = np.sqrt(vec.X()**2 + vec.Y()**2 + vec.Z()**2)
+        mag = np.sqrt(vec.X() ** 2 + vec.Y() ** 2 + vec.Z() ** 2)
         if mag > 1e-10:  # Avoid division by near-zero
-            return np.array([vec.X()/mag, vec.Y()/mag, vec.Z()/mag])
+            return np.array([vec.X() / mag, vec.Y() / mag, vec.Z() / mag])
         else:
             return np.array([0.0, 0.0, 0.0])
 
@@ -406,7 +422,6 @@ class Edge:
             True if the edge forms a loop
         """
         # Check if the edge's endpoints are the same
-        from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_Sewing
 
         # Use the curve's closedness for now
         # More robust implementation would check if start and end vertices are identical
@@ -472,7 +487,7 @@ class Edge:
             GeomAbs_Parabola: "parabola",
             GeomAbs_BezierCurve: "bezier",
             GeomAbs_BSplineCurve: "bspline",
-            GeomAbs_OtherCurve: "other"
+            GeomAbs_OtherCurve: "other",
         }
 
         return type_map.get(curve_type, "unknown")
@@ -503,7 +518,9 @@ class Edge:
 
         try:
             # Try uniform abscissa sampling first (arc length based)
-            sampler = GCPnts_UniformAbscissa(adaptor, points, adaptor.FirstParameter(), adaptor.LastParameter())
+            sampler = GCPnts_UniformAbscissa(
+                adaptor, points, adaptor.FirstParameter(), adaptor.LastParameter()
+            )
 
             if sampler.IsDone() and sampler.NbPoints() > 0:
                 # Extract the points
@@ -534,7 +551,7 @@ class Edge:
             numpy array of points on the curve
         """
         try:
-            bounds = self.u_bounds()
+            self.u_bounds()
             params = np.linspace(0.0, 1.0, points)
             pts = []
 
@@ -559,15 +576,13 @@ class Edge:
             datum: Point to find closest point to (numpy array or list)
 
         Returns:
-            Dict with keys: 'point', 'parameter', 'distance', 'shape'
+            Tuple of (point, parameter, distance):
+            - point: numpy array [x, y, z] of the closest point on the edge
+            - parameter: normalized curve parameter (0..1) at the closest point
+            - distance: distance from datum to the closest point
         """
         if not self.has_curve():
-            return {
-                'point': np.array(datum),
-                'parameter': 0.0,
-                'distance': 0.0,
-                'shape': self
-            }
+            return np.array(datum), 0.0, 0.0
 
         try:
             # Use OCC's extrema calculation
@@ -599,12 +614,11 @@ class Edge:
                 bounds = self.u_bounds()
                 norm_param = bounds.normalize(closest_param)
 
-                return {
-                    'point': np.array([closest_pnt.X(), closest_pnt.Y(), closest_pnt.Z()]),
-                    'parameter': norm_param,
-                    'distance': distance,
-                    'shape': self
-                }
+                return (
+                    np.array([closest_pnt.X(), closest_pnt.Y(), closest_pnt.Z()]),
+                    norm_param,
+                    distance,
+                )
             else:
                 # Projection failed, use fallback method
                 return self._find_closest_point_fallback(datum)
@@ -627,12 +641,7 @@ class Edge:
             # Sample the curve and find closest point
             pts = self.get_polyline(50)
             if len(pts) == 0:
-                return {
-                    'point': np.array(datum),
-                    'parameter': 0.0,
-                    'distance': 0.0,
-                    'shape': self
-                }
+                return np.array(datum), 0.0, 0.0
 
             # Find closest sampled point
             datum_array = np.array(datum)
@@ -643,21 +652,11 @@ class Edge:
             # Approximate parameter based on index
             norm_param = idx / (len(pts) - 1) if len(pts) > 1 else 0.0
 
-            return {
-                'point': pts[idx],
-                'parameter': norm_param,
-                'distance': distances[idx],
-                'shape': self
-            }
+            return pts[idx], norm_param, distances[idx]
 
         except Exception as e:
             logging.error(f"Fallback closest point failed: {e}")
-            return {
-                'point': np.array(datum),
-                'parameter': 0.0,
-                'distance': 0.0,
-                'shape': self
-            }
+            return np.array(datum), 0.0, 0.0
 
     def start_vertex(self):
         """
@@ -668,6 +667,7 @@ class Edge:
         """
         # Import inside method to avoid circular imports
         from .vertex import Vertex
+
         return Vertex(ShapeAnalysis_Edge().FirstVertex(self.topods_shape()))  # type: ignore
 
     def end_vertex(self):
@@ -679,6 +679,7 @@ class Edge:
         """
         # Import inside method to avoid circular imports
         from .vertex import Vertex
+
         return Vertex(ShapeAnalysis_Edge().LastVertex(self.topods_shape()))  # type: ignore
 
     def __str__(self):
@@ -707,7 +708,7 @@ class Edge:
             info_str = f"Edge({curve_type}, length={length:.3f}, {closed}"
             if extra_info:
                 info_str += f", {', '.join(extra_info)}"
-            info_str += f", param=[{bounds.start:.3f}, {bounds.end:.3f}])"  # type: ignore
+            info_str += f", param=[{bounds.a:.3f}, {bounds.b:.3f}])"  # type: ignore
 
             return info_str
 

@@ -1,9 +1,9 @@
-
 """
 Test suite for the Interval class.
 """
+
 import unittest
-import math
+
 from pyocc.geometry.interval import Interval
 
 
@@ -108,5 +108,5 @@ class IntervalTest(unittest.TestCase):
         self.assertNotEqual(interval1, "not_an_interval")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

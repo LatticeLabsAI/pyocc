@@ -8,32 +8,34 @@ This module provides context management for PyOCC operations including:
 - Error handling
 """
 
-from typing import Optional, Dict, Any, Union, Tuple, List
-import numpy as np
-from dataclasses import dataclass, field
-from contextlib import contextmanager
 import logging
+from contextlib import contextmanager
+from dataclasses import dataclass
+from typing import Any, Dict, Optional, Tuple
+
+from OCC.Core.BinTools import BinTools_ShapeSet
+from OCC.Core.BRep import BRep_Tool
+from OCC.Core.BRepAdaptor import BRepAdaptor_Surface
+from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_Transform
+from OCC.Core.BRepCheck import BRepCheck_Analyzer
+from OCC.Core.BRepGProp import brepgprop_SurfaceProperties, brepgprop_VolumeProperties
+from OCC.Core.BRepMesh import BRepMesh_IncrementalMesh
+from OCC.Core.GeomAbs import (
+    GeomAbs_BezierSurface,
+    GeomAbs_BSplineSurface,
+    GeomAbs_Cone,
+    GeomAbs_Cylinder,
+    GeomAbs_Plane,
+    GeomAbs_Sphere,
+    GeomAbs_Torus,
+)
+from OCC.Core.GeomAPI import GeomAPI_ProjectPointOnSurf
 
 # OCC imports
-from OCC.Core.gp import gp_Pnt, gp_Vec, gp_Dir, gp_Ax1, gp_Ax2, gp_Trsf, gp_Mat
-from OCC.Core.TopLoc import TopLoc_Location
-from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_Transform
-from OCC.Core.BRepAdaptor import BRepAdaptor_Surface
-from OCC.Core.GeomAbs import GeomAbs_Plane, GeomAbs_Cylinder, GeomAbs_Cone, GeomAbs_Sphere, GeomAbs_Torus, GeomAbs_BezierSurface, GeomAbs_BSplineSurface
-from OCC.Core.GeomAPI import GeomAPI_ProjectPointOnSurf
-from OCC.Core.Geom import Geom_Plane, Geom_CylindricalSurface, Geom_ConicalSurface, Geom_SphericalSurface, Geom_ToroidalSurface
-from OCC.Core.BRepGProp import brepgprop_SurfaceProperties, brepgprop_VolumeProperties
+from OCC.Core.gp import gp_Pnt, gp_Trsf
 from OCC.Core.GProp import GProp_GProps
-from OCC.Core.BRepMesh import BRepMesh_IncrementalMesh
 from OCC.Core.StlAPI import StlAPI_Writer
-from OCC.Core.BRep import BRep_Tool
-from OCC.Core.TopExp import TopExp_Explorer
-from OCC.Core.TopAbs import TopAbs_FACE, TopAbs_EDGE, TopAbs_VERTEX, TopAbs_WIRE, TopAbs_SHELL, TopAbs_SOLID, TopAbs_COMPOUND
-from OCC.Core.TopTools import TopTools_IndexedMapOfShape
-from OCC.Core.BRepCheck import BRepCheck_Analyzer
-from OCC.Core.BRepTools import BRepTools_ShapeSet
-from OCC.Core.BinTools import BinTools_ShapeSet
-from OCC.Core.TopoDS import TopoDS_Shape, TopoDS_Face, TopoDS_Edge, TopoDS_Vertex, TopoDS_Wire, TopoDS_Shell, TopoDS_Solid, TopoDS_Compound
+from OCC.Core.TopoDS import TopoDS_Face, TopoDS_Shape, TopoDS_Solid
 
 
 @dataclass
@@ -241,11 +243,11 @@ class PyOCCContextManager:
         """Calculate surface properties using the current context."""
         if not self._current_context.enable_properties_calculation:
             return {}
-        
+
         try:
             props = GProp_GProps()
             brepgprop_SurfaceProperties(face, props)
-            
+
             return {
                 "area": props.Mass(),
                 "center_of_mass": (
@@ -258,16 +260,16 @@ class PyOCCContextManager:
         except Exception as e:
             self.handle_error("Surface properties calculation failed", e)
             return {}
-    
+
     def calculate_volume_properties(self, solid: TopoDS_Solid) -> Dict[str, Any]:
         """Calculate volume properties using the current context."""
         if not self._current_context.enable_properties_calculation:
             return {}
-        
+
         try:
             props = GProp_GProps()
             brepgprop_VolumeProperties(solid, props)
-            
+
             return {
                 "volume": props.Mass(),
                 "center_of_mass": (
@@ -302,7 +304,7 @@ class PyOCCContextManager:
     def get_surface_type(self, face: TopoDS_Face) -> str:
         """Get the surface type of a face."""
         try:
-            surface = BRep_Tool.Surface(face)
+            BRep_Tool.Surface(face)
             adaptor = BRepAdaptor_Surface(face)
             surface_type = adaptor.GetType()
 

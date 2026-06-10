@@ -4,29 +4,21 @@ Shell implementation for pyocc.
 This module provides the Shell class which represents a connected set of faces.
 """
 
-import numpy as np
 import logging
-from OCC.Core.TopoDS import TopoDS_Shell
-from OCC.Core.BRep import BRep_Tool
-from OCC.Core.BRepCheck import BRepCheck_Shell
 
-from .base import (
-    EdgeContainerMixin,
-    VertexContainerMixin,
-    WireContainerMixin,
-    FaceContainerMixin,
-    SurfacePropertiesMixin,
-    BoundingBoxMixin,
-)
+import numpy as np
+from OCC.Core.BRepCheck import BRepCheck_Shell
+from OCC.Core.TopoDS import TopoDS_Shell
+
+from .base import SurfacePropertiesMixin, VertexContainerMixin, WireContainerMixin
+from .shape import Shape
 
 
 class Shell(
-    EdgeContainerMixin,
+    Shape,
     VertexContainerMixin,
     WireContainerMixin,
-    FaceContainerMixin,
     SurfacePropertiesMixin,
-    BoundingBoxMixin,
 ):
     """
     A shell representing a connected set of faces.
@@ -46,9 +38,9 @@ class Shell(
         Returns:
             Shell object or None if creation fails
         """
-        from OCC.Core.TopoDS import TopoDS_Shell
         from OCC.Core.BRep import BRep_Builder
-        from OCC.Core.BRepCheck import BRepCheck_Shell, BRepCheck_NoError
+        from OCC.Core.BRepCheck import BRepCheck_NoError, BRepCheck_Shell
+        from OCC.Core.TopoDS import TopoDS_Shell
 
         # Create an empty shell
         shell = TopoDS_Shell()
@@ -147,7 +139,6 @@ class Shell(
         # Check all faces to find closest
         min_dist = float("inf")
         closest_point = None
-        closest_uv = None
         closest_face = None
 
         for face in self.faces():
@@ -155,7 +146,6 @@ class Shell(
             if dist < min_dist:
                 min_dist = dist
                 closest_point = point
-                closest_uv = uv
                 closest_face = face
 
         if closest_face is None:
