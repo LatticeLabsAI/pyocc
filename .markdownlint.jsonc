@@ -1,0 +1,9 @@
+{
+  // Shared markdownlint rule configuration, read by both the VS Code
+  // markdownlint extension and markdownlint-cli2 (local + CI).
+  //
+  // MD013 (line length) is not meaningful for rendered prose, so it is
+  // disabled. Every other rule — including MD060 (table column style) — stays
+  // enabled at its default.
+  "MD013": false
+}

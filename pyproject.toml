@@ -41,8 +41,9 @@ dev = [
     "pytest>=7.4.0",
     "pytest-cov>=4.1.0",
     "black>=23.0.0",
-    "isort>=5.12.0",
+    "ruff>=0.1.0",
     "mypy>=1.5.0",
+    "pymarkdownlnt>=0.9.0",
 ]
 
 test = [
@@ -61,9 +62,23 @@ include = ["pyocc*"]
 line-length = 100
 target-version = ['py310']
 
-[tool.isort]
-profile = "black"
-line_length = 100
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+# Ruff's defaults (E4/E7/E9 + F) plus import sorting (I). Ruff's isort is
+# black-compatible, so it does not oscillate with `black` the way standalone
+# isort does around `if TYPE_CHECKING:` blocks.
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["pyocc"]
+
+[tool.pymarkdown]
+# Line length (MD013) is not meaningful for rendered prose/markdown, so it is
+# disabled; every other markdownlint rule is enforced.
+plugins.md013.enabled = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -94,6 +109,6 @@ reportMissingImports = false
 reportMissingTypeStubs = false
 
 [project.urls]
-Homepage = "https://github.com/layerdynamics/pyocc"
-Repository = "https://github.com/layerdynamics/pyocc"
-"Bug Tracker" = "https://github.com/layerdynamics/pyocc/issues"
+Homepage = "https://github.com/LatticeLabsAI/pyocc"
+Repository = "https://github.com/LatticeLabsAI/pyocc"
+"Bug Tracker" = "https://github.com/LatticeLabsAI/pyocc/issues"

@@ -7,21 +7,18 @@ This module provides the Wire class which represents a sequence of connected edg
 import logging
 
 import numpy as np
-from OCC.Core.BRep import BRep_Tool
 from OCC.Core.BRepAdaptor import BRepAdaptor_CompCurve
 from OCC.Core.BRepGProp import brepgprop
 from OCC.Core.BRepTools import BRepTools_WireExplorer
 from OCC.Core.GProp import GProp_GProps
 from OCC.Core.TopoDS import TopoDS_Wire
-from OCC.Core.TopAbs import TopAbs_EDGE
-from .base import EdgeContainerMixin, VertexContainerMixin
+
+from .base import VertexContainerMixin
 from .geometry.interval import Interval
-
-# Remove circular import
-# from .shape import Shape
+from .shape import Shape
 
 
-class Wire(EdgeContainerMixin, VertexContainerMixin):
+class Wire(Shape, VertexContainerMixin):
     """
     A wire representing a sequence of connected edges.
 
@@ -48,7 +45,6 @@ class Wire(EdgeContainerMixin, VertexContainerMixin):
             RuntimeError: If wire creation fails due to connectivity issues
         """
         from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeWire
-        from OCC.Core.ShapeAnalysis import ShapeAnalysis_Wire
 
         if not edges:
             raise ValueError("Cannot create wire from empty edge list")
@@ -321,10 +317,11 @@ class Wire(EdgeContainerMixin, VertexContainerMixin):
         try:
             if face is not None:
                 # Check if this wire appears as a seam on the specific face
+                from collections import defaultdict
+
+                from OCC.Core.TopAbs import TopAbs_EDGE
                 from OCC.Core.TopExp import TopExp_Explorer
                 from OCC.Core.TopoDS import topods
-                from collections import defaultdict
-                from OCC.Core.TopAbs import TopAbs_EDGE
 
                 # Count how many times each edge appears in the face
                 edge_count = defaultdict(int)
@@ -366,7 +363,7 @@ class Wire(EdgeContainerMixin, VertexContainerMixin):
                     try:
                         curve_type = edge.curve_type()
                         curve_types.append(curve_type.lower())
-                    except (AttributeError, TypeError, ValueError) as e:
+                    except (AttributeError, TypeError, ValueError):
                         continue
 
                 # Seams are often composed of simple curves
@@ -496,16 +493,15 @@ class Wire(EdgeContainerMixin, VertexContainerMixin):
             datum_array = np.array(datum, dtype=float)
 
             # Use the composite curve adaptor for precise projection
+            from OCC.Core.BRep import BRep_Tool
             from OCC.Core.GeomAPI import GeomAPI_ProjectPointOnCurve
             from OCC.Core.gp import gp_Pnt
-            from OCC.Core.BRep import BRep_Tool
-            from OCC.Core.TopoDS import TopoDS_Edge, topods
 
             # Create a gp_Pnt for the datum
             datum_pnt = gp_Pnt(float(datum_array[0]), float(datum_array[1]), float(datum_array[2]))
 
             # Project point onto the composite curve
-            projector = GeomAPI_ProjectPointOnCurve()
+            GeomAPI_ProjectPointOnCurve()
 
             # We need to use individual edges instead of the composite curve
             try:
@@ -553,7 +549,6 @@ class Wire(EdgeContainerMixin, VertexContainerMixin):
             min_dist = float("inf")
             closest_point = None
             closest_param = None
-            closest_edge_index = -1
 
             edges = self.ordered_edges()
             if not edges:
@@ -570,7 +565,7 @@ class Wire(EdgeContainerMixin, VertexContainerMixin):
                     edge_length = edge.length()
                     edge_lengths.append(edge_length)
                     total_length += edge_length
-                except:
+                except Exception:
                     edge_lengths.append(0.0)
 
             # Find closest point on each edge
@@ -581,7 +576,6 @@ class Wire(EdgeContainerMixin, VertexContainerMixin):
                     if dist < min_dist:
                         min_dist = dist
                         closest_point = point
-                        closest_edge_index = i
 
                         # Convert edge parameter to wire parameter
                         if total_length > 0:
@@ -619,5 +613,5 @@ class Wire(EdgeContainerMixin, VertexContainerMixin):
             is_closed_val = self.is_closed()
             closed_str = "closed" if is_closed_val else "open"
             return f"Wire({n_edges} edges, length={length:.3f}, {closed_str})"
-        except:
+        except Exception:
             return "Wire(invalid)"

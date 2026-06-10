@@ -4,36 +4,34 @@ Section analysis functionality for pyocc.
 This module provides tools for creating cross-sections of shapes, analyzing
 sectional properties, and computing geometric properties of sections.
 """
-import numpy as np
-from typing import List, Optional, Union, Tuple, TYPE_CHECKING
-from enum import Enum
 
-from OCC.Core.gp import gp_Pln, gp_Pnt, gp_Dir, gp_Vec, gp_Ax1, gp_Ax2
-from OCC.Core.BRepAlgoAPI import BRepAlgoAPI_Section
-from OCC.Core.TopoDS import TopoDS_Shape, TopoDS_Edge, TopoDS_Wire, TopoDS_Face
-from OCC.Core.TopExp import TopExp_Explorer
-from OCC.Core.TopAbs import TopAbs_EDGE, TopAbs_WIRE, TopAbs_VERTEX
-from OCC.Core.BRep import BRep_Tool
-from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeWire, BRepBuilderAPI_MakeFace
-from OCC.Core.GeomAPI import GeomAPI_ProjectPointOnCurve
+from enum import Enum
+from typing import TYPE_CHECKING, List, Optional, Tuple
+
+import numpy as np
 from OCC.Core.BRepAdaptor import BRepAdaptor_Curve
-from OCC.Core.GCPnts import GCPnts_AbscissaPoint
-from OCC.Core.GProp import GProp_GProps
+from OCC.Core.BRepAlgoAPI import BRepAlgoAPI_Section
+from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeFace
 from OCC.Core.BRepGProp import brepgprop_LinearProperties, brepgprop_SurfaceProperties
+from OCC.Core.gp import gp_Dir, gp_Pln, gp_Pnt, gp_Vec
+from OCC.Core.GProp import GProp_GProps
 from OCC.Core.Precision import precision_Confusion
+from OCC.Core.TopAbs import TopAbs_EDGE, TopAbs_WIRE
+from OCC.Core.TopExp import TopExp_Explorer
+from OCC.Core.TopoDS import TopoDS_Shape
 
 if TYPE_CHECKING:
-    from pyocc.shape import Shape
     from pyocc.edge import Edge
+    from pyocc.shape import Shape
     from pyocc.wire import Wire
-    from pyocc.face import Face
 
 
 class SectionType(Enum):
     """Types of cross-sections that can be created."""
-    PLANAR = "planar"           # Planar cross-section
-    CYLINDRICAL = "cylindrical" # Cylindrical cross-section
-    SPHERICAL = "spherical"     # Spherical cross-section
+
+    PLANAR = "planar"  # Planar cross-section
+    CYLINDRICAL = "cylindrical"  # Cylindrical cross-section
+    SPHERICAL = "spherical"  # Spherical cross-section
 
 
 class SectionResult:
@@ -59,10 +57,11 @@ class SectionResult:
         self._properties = None
 
     @property
-    def edges(self) -> List['Edge']:
+    def edges(self) -> List["Edge"]:
         """Get section edges as pyocc Edge objects."""
         if self._edges is None:
             from pyocc.edge import Edge  # Lazy import
+
             self._edges = []
             explorer = TopExp_Explorer(self.section_shape, TopAbs_EDGE)
             while explorer.More():
@@ -72,10 +71,11 @@ class SectionResult:
         return self._edges
 
     @property
-    def wires(self) -> List['Wire']:
+    def wires(self) -> List["Wire"]:
         """Get section wires as pyocc Wire objects."""
         if self._wires is None:
             from pyocc.wire import Wire  # Lazy import
+
             self._wires = []
             explorer = TopExp_Explorer(self.section_shape, TopAbs_WIRE)
             while explorer.More():
@@ -180,11 +180,11 @@ class SectionResult:
             return None
 
         # Project all edge points to the section plane
-        min_coords = np.array([float('inf'), float('inf')])
-        max_coords = np.array([float('-inf'), float('-inf')])
+        min_coords = np.array([float("inf"), float("inf")])
+        max_coords = np.array([float("-inf"), float("-inf")])
 
         plane_origin = gp_Pnt(self.plane.Location())
-        plane_normal = self.plane.Axis().Direction()
+        self.plane.Axis().Direction()
         plane_x_dir = self.plane.XAxis().Direction()
         plane_y_dir = self.plane.YAxis().Direction()
 
@@ -215,8 +215,9 @@ class SectionResult:
         return None
 
 
-def create_planar_section(shape: 'Shape', plane_origin: np.ndarray,
-                         plane_normal: np.ndarray) -> Optional[SectionResult]:
+def create_planar_section(
+    shape: "Shape", plane_origin: np.ndarray, plane_normal: np.ndarray
+) -> Optional[SectionResult]:
     """
     Create a planar cross-section of a shape.
 
@@ -254,9 +255,14 @@ def create_planar_section(shape: 'Shape', plane_origin: np.ndarray,
         return None
 
 
-def create_multiple_sections(shape: 'Shape', plane_origin: np.ndarray,
-                           plane_normal: np.ndarray, spacing: float,
-                           count: int, both_directions: bool = False) -> List[SectionResult]:
+def create_multiple_sections(
+    shape: "Shape",
+    plane_origin: np.ndarray,
+    plane_normal: np.ndarray,
+    spacing: float,
+    count: int,
+    both_directions: bool = False,
+) -> List[SectionResult]:
     """
     Create multiple parallel cross-sections of a shape.
 
@@ -305,20 +311,20 @@ def analyze_section_properties(section: SectionResult) -> dict:
         Dictionary containing section properties
     """
     properties = {
-        'num_edges': section.num_edges,
-        'num_wires': section.num_wires,
-        'total_length': section.total_length(),
-        'perimeter': section.perimeter(),
-        'area': section.area(),
-        'centroid': section.centroid(),
-        'bounding_box': section.bounding_box(),
+        "num_edges": section.num_edges,
+        "num_wires": section.num_wires,
+        "total_length": section.total_length(),
+        "perimeter": section.perimeter(),
+        "area": section.area(),
+        "centroid": section.centroid(),
+        "bounding_box": section.bounding_box(),
     }
 
     # Additional analysis for closed sections
     if section.num_wires > 0:
         closed_wires = [w for w in section.wires if w.is_closed()]
-        properties['num_closed_wires'] = len(closed_wires)
-        properties['has_holes'] = len(closed_wires) > 1
+        properties["num_closed_wires"] = len(closed_wires)
+        properties["has_holes"] = len(closed_wires) > 1
 
         if closed_wires:
             # Calculate area moments for structural analysis
@@ -338,11 +344,11 @@ def _calculate_area_moments(section: SectionResult) -> dict:
         Dictionary with moment calculations
     """
     moments = {
-        'moment_of_inertia_x': 0.0,
-        'moment_of_inertia_y': 0.0,
-        'product_of_inertia': 0.0,
-        'section_modulus_x': 0.0,
-        'section_modulus_y': 0.0,
+        "moment_of_inertia_x": 0.0,
+        "moment_of_inertia_y": 0.0,
+        "product_of_inertia": 0.0,
+        "section_modulus_x": 0.0,
+        "section_modulus_y": 0.0,
     }
 
     # This is a simplified calculation
@@ -357,19 +363,20 @@ def _calculate_area_moments(section: SectionResult) -> dict:
 
         # Approximate moments for rectangular sections
         # These are simplified calculations
-        moments['moment_of_inertia_x'] = area * height**2 / 12.0
-        moments['moment_of_inertia_y'] = area * width**2 / 12.0
+        moments["moment_of_inertia_x"] = area * height**2 / 12.0
+        moments["moment_of_inertia_y"] = area * width**2 / 12.0
 
         if height > 0:
-            moments['section_modulus_x'] = moments['moment_of_inertia_x'] / (height / 2.0)
+            moments["section_modulus_x"] = moments["moment_of_inertia_x"] / (height / 2.0)
         if width > 0:
-            moments['section_modulus_y'] = moments['moment_of_inertia_y'] / (width / 2.0)
+            moments["section_modulus_y"] = moments["moment_of_inertia_y"] / (width / 2.0)
 
     return moments
 
 
-def find_section_at_point(shape: 'Shape', point: np.ndarray,
-                         direction: np.ndarray) -> Optional[SectionResult]:
+def find_section_at_point(
+    shape: "Shape", point: np.ndarray, direction: np.ndarray
+) -> Optional[SectionResult]:
     """
     Create a cross-section at a specific point with given direction.
 
@@ -384,9 +391,12 @@ def find_section_at_point(shape: 'Shape', point: np.ndarray,
     return create_planar_section(shape, point, direction)
 
 
-def section_along_curve(shape: 'Shape', curve_points: np.ndarray,
-                       up_direction: np.ndarray = np.array([0, 0, 1]),
-                       num_sections: int = 10) -> List[SectionResult]:
+def section_along_curve(
+    shape: "Shape",
+    curve_points: np.ndarray,
+    up_direction: np.ndarray = np.array([0, 0, 1]),
+    num_sections: int = 10,
+) -> List[SectionResult]:
     """
     Create cross-sections along a 3D curve.
 
@@ -430,11 +440,11 @@ def section_along_curve(shape: 'Shape', curve_points: np.ndarray,
 
 # Export all public functions and classes
 __all__ = [
-    'SectionType',
-    'SectionResult',
-    'create_planar_section',
-    'create_multiple_sections',
-    'analyze_section_properties',
-    'find_section_at_point',
-    'section_along_curve'
+    "SectionType",
+    "SectionResult",
+    "create_planar_section",
+    "create_multiple_sections",
+    "analyze_section_properties",
+    "find_section_at_point",
+    "section_along_curve",
 ]

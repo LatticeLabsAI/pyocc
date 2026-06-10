@@ -1,27 +1,14 @@
 """
 Tests for the base.py module containing core mixin classes.
 """
+
 import unittest
+
 import numpy as np
-from OCC.Core.TopoDS import TopoDS_Shape
 from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakeBox
 
 # Import mixin classes for testing
-from pyocc.base import (
-    TopologyUtils,
-    VertexContainerMixin,
-    EdgeContainerMixin,
-    FaceContainerMixin,
-    WireContainerMixin,
-    ShellContainerMixin,
-    SolidContainerMixin,
-    BottomUpFaceIterator,
-    BottomUpEdgeIterator,
-    SurfacePropertiesMixin,
-    VolumePropertiesMixin,
-    BoundingBoxMixin,
-    TriangulatorMixin
-)
+from pyocc.base import TopologyUtils
 
 # We need something that uses these mixins for testing
 # Import Solid which uses several mixins
@@ -41,6 +28,7 @@ class BaseTest(unittest.TestCase):
         """Test the TopologyUtils class."""
         # Test get_shapes_of_type
         from OCC.Core.TopAbs import TopAbs_FACE
+
         faces = TopologyUtils.get_shapes_of_type(self.box.topods_shape(), TopAbs_FACE)
         self.assertEqual(len(faces), 6)  # A box has 6 faces
 
@@ -107,7 +95,9 @@ class BaseTest(unittest.TestCase):
     def test_surface_properties_mixin(self):
         """Test the SurfacePropertiesMixin."""
         # Calculate the expected surface area of a 10x20x30 box
-        expected_area = 2 * (10*20 + 10*30 + 20*30)  # 2*(front/back + top/bottom + left/right)
+        expected_area = 2 * (
+            10 * 20 + 10 * 30 + 20 * 30
+        )  # 2*(front/back + top/bottom + left/right)
 
         # Test surface area calculation
         area = self.box.area()
@@ -166,5 +156,5 @@ class BaseTest(unittest.TestCase):
         # The same placeholder caveat applies here
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

@@ -4,35 +4,35 @@ Jupyter notebook integration for pyocc shapes with WebGL visualization.
 This module provides interactive 3D visualization capabilities specifically
 designed for Jupyter notebooks using WebGL and modern web technologies.
 """
+
+from typing import Dict, List, Optional
+
 import numpy as np
-from typing import Dict, List, Tuple, Optional, Any, Union, cast
-import json
-import base64
-import logging
-from io import BytesIO
 
 # Check if Jupyter is available
 try:
-    from IPython.display import display, HTML, Javascript
+    from IPython.display import HTML, Javascript, display
     from ipywidgets import DOMWidget
-    from traitlets import Unicode, Dict as TraitDict, List as TraitList, Float, Bool
+    from traitlets import Bool, Unicode
+    from traitlets import Dict as TraitDict
+    from traitlets import List as TraitList
+
     JUPYTER_AVAILABLE = True
 except ImportError:
     JUPYTER_AVAILABLE = False
 
 from .display_data import DisplayDataExtractor, DisplayMaterial, create_color_array
-from .geometry.geom_utils import to_numpy
 
 
 class JupyterViewerBase:
     """
     Base class for 3D visualization that works with or without Jupyter.
-    
+
     This class provides the core functionality needed for visualization
     regardless of whether we're in a Jupyter environment.
     """
-    
-    def __init__(self, width: str = '100%', height: str = '400px'):
+
+    def __init__(self, width: str = "100%", height: str = "400px"):
         """Initialize the viewer."""
         self.width = width
         self.height = height
@@ -71,20 +71,20 @@ class JupyterViewerBase:
 
         # Create shape data for WebGL
         shape_data = {
-            'vertices': vertices.tolist(),
-            'triangles': triangles.tolist(),
-            'normals': normals.tolist(),
-            'color': material.color.tolist(),
-            'transparency': material.transparency,
-            'shininess': material.shininess,
-            'type': 'mesh'
+            "vertices": vertices.tolist(),
+            "triangles": triangles.tolist(),
+            "normals": normals.tolist(),
+            "color": material.color.tolist(),
+            "transparency": material.transparency,
+            "shininess": material.shininess,
+            "type": "mesh",
         }
 
         # Add to shapes dict
         shape_id = f"shape_{self._shape_counter}"
         self._shape_counter += 1
         self._shapes[shape_id] = shape_data
-        
+
         return shape_id
 
     def display_wireframe(self, shape, color=None, thickness=1.0) -> str:
@@ -109,17 +109,17 @@ class JupyterViewerBase:
 
         # Create wireframe data for WebGL
         shape_data = {
-            'points': points.tolist(),
-            'lines': lines.tolist(),
-            'color': color_array.tolist(),
-            'thickness': thickness,
-            'type': 'wireframe'
+            "points": points.tolist(),
+            "lines": lines.tolist(),
+            "color": color_array.tolist(),
+            "thickness": thickness,
+            "type": "wireframe",
         }
 
         shape_id = f"wireframe_{self._shape_counter}"
         self._shape_counter += 1
         self._shapes[shape_id] = shape_data
-        
+
         return shape_id
 
     def display_points(self, points: np.ndarray, color=None, size=5.0) -> str:
@@ -140,20 +140,21 @@ class JupyterViewerBase:
         color_array = create_color_array(color)
 
         shape_data = {
-            'points': points.tolist(),
-            'color': color_array.tolist(),
-            'size': size,
-            'type': 'points'
+            "points": points.tolist(),
+            "color": color_array.tolist(),
+            "size": size,
+            "type": "points",
         }
 
         shape_id = f"points_{self._shape_counter}"
         self._shape_counter += 1
         self._shapes[shape_id] = shape_data
-        
+
         return shape_id
 
-    def display_face_colormap(self, solid, values_for_faces: np.ndarray,
-                            colormap='viridis', alpha=1.0) -> str:
+    def display_face_colormap(
+        self, solid, values_for_faces: np.ndarray, colormap="viridis", alpha=1.0
+    ) -> str:
         """
         Display a solid with faces colored by scalar values.
 
@@ -202,21 +203,22 @@ class JupyterViewerBase:
             vertex_offset += len(face.vertices)
 
         shape_data = {
-            'vertices': all_vertices,
-            'triangles': all_triangles,
-            'colors': all_colors,
-            'transparency': 1.0 - alpha,
-            'type': 'colormap'
+            "vertices": all_vertices,
+            "triangles": all_triangles,
+            "colors": all_colors,
+            "transparency": 1.0 - alpha,
+            "type": "colormap",
         }
 
         shape_id = f"colormap_{self._shape_counter}"
         self._shape_counter += 1
         self._shapes[shape_id] = shape_data
-        
+
         return shape_id
 
-    def display_unit_vectors(self, points: np.ndarray, directions: np.ndarray,
-                           length=1.0, color=None) -> str:
+    def display_unit_vectors(
+        self, points: np.ndarray, directions: np.ndarray, length=1.0, color=None
+    ) -> str:
         """
         Display unit vectors at specified points.
 
@@ -248,17 +250,17 @@ class JupyterViewerBase:
             lines.append([start_idx, start_idx + 1])
 
         shape_data = {
-            'points': line_points,
-            'lines': lines,
-            'color': color_array.tolist(),
-            'thickness': 2.0,
-            'type': 'vectors'
+            "points": line_points,
+            "lines": lines,
+            "color": color_array.tolist(),
+            "thickness": 2.0,
+            "type": "vectors",
         }
 
         shape_id = f"vectors_{self._shape_counter}"
         self._shape_counter += 1
         self._shapes[shape_id] = shape_data
-        
+
         return shape_id
 
     def remove_shape(self, shape_id: str) -> None:
@@ -276,7 +278,9 @@ class JupyterViewerBase:
         self._shapes = {}
         self._shape_counter = 0
 
-    def set_camera_position(self, position: np.ndarray, target: Optional[np.ndarray] = None) -> None:
+    def set_camera_position(
+        self, position: np.ndarray, target: Optional[np.ndarray] = None
+    ) -> None:
         """
         Set camera position and target.
 
@@ -294,10 +298,10 @@ class JupyterViewerBase:
         all_vertices = []
 
         for shape_data in self._shapes.values():
-            if 'vertices' in shape_data:
-                all_vertices.extend(shape_data['vertices'])
-            elif 'points' in shape_data:
-                all_vertices.extend(shape_data['points'])
+            if "vertices" in shape_data:
+                all_vertices.extend(shape_data["vertices"])
+            elif "points" in shape_data:
+                all_vertices.extend(shape_data["points"])
 
         if all_vertices:
             vertices = np.array(all_vertices)
@@ -354,11 +358,11 @@ class JupyterViewerBase:
         """
         # Simple colormap implementations
         colormaps = {
-            'viridis': self._viridis_colormap,
-            'plasma': self._plasma_colormap,
-            'jet': self._jet_colormap,
-            'hot': self._hot_colormap,
-            'cool': self._cool_colormap
+            "viridis": self._viridis_colormap,
+            "plasma": self._plasma_colormap,
+            "jet": self._jet_colormap,
+            "hot": self._hot_colormap,
+            "cool": self._cool_colormap,
         }
 
         colormap_func = colormaps.get(colormap, self._viridis_colormap)
@@ -369,24 +373,32 @@ class JupyterViewerBase:
         # Simplified viridis colormap
         if value < 0.25:
             t = value * 4
-            return [0.267004 * (1-t) + 0.282623 * t,
-                   0.004874 * (1-t) + 0.140926 * t,
-                   0.329415 * (1-t) + 0.457517 * t]
+            return [
+                0.267004 * (1 - t) + 0.282623 * t,
+                0.004874 * (1 - t) + 0.140926 * t,
+                0.329415 * (1 - t) + 0.457517 * t,
+            ]
         elif value < 0.5:
             t = (value - 0.25) * 4
-            return [0.282623 * (1-t) + 0.253935 * t,
-                   0.140926 * (1-t) + 0.265254 * t,
-                   0.457517 * (1-t) + 0.574897 * t]
+            return [
+                0.282623 * (1 - t) + 0.253935 * t,
+                0.140926 * (1 - t) + 0.265254 * t,
+                0.457517 * (1 - t) + 0.574897 * t,
+            ]
         elif value < 0.75:
             t = (value - 0.5) * 4
-            return [0.253935 * (1-t) + 0.206756 * t,
-                   0.265254 * (1-t) + 0.371758 * t,
-                   0.574897 * (1-t) + 0.553117 * t]
+            return [
+                0.253935 * (1 - t) + 0.206756 * t,
+                0.265254 * (1 - t) + 0.371758 * t,
+                0.574897 * (1 - t) + 0.553117 * t,
+            ]
         else:
             t = (value - 0.75) * 4
-            return [0.206756 * (1-t) + 0.993248 * t,
-                   0.371758 * (1-t) + 0.906157 * t,
-                   0.553117 * (1-t) + 0.143936 * t]
+            return [
+                0.206756 * (1 - t) + 0.993248 * t,
+                0.371758 * (1 - t) + 0.906157 * t,
+                0.553117 * (1 - t) + 0.143936 * t,
+            ]
 
     def _plasma_colormap(self, value: float) -> List[float]:
         """Plasma colormap implementation."""
@@ -409,12 +421,12 @@ class JupyterViewerBase:
 
     def _hot_colormap(self, value: float) -> List[float]:
         """Hot colormap implementation."""
-        if value < 1/3:
+        if value < 1 / 3:
             return [3.0 * value, 0.0, 0.0]
-        elif value < 2/3:
-            return [1.0, 3.0 * (value - 1/3), 0.0]
+        elif value < 2 / 3:
+            return [1.0, 3.0 * (value - 1 / 3), 0.0]
         else:
-            return [1.0, 1.0, 3.0 * (value - 2/3)]
+            return [1.0, 1.0, 3.0 * (value - 2 / 3)]
 
     def _cool_colormap(self, value: float) -> List[float]:
         """Cool colormap implementation."""
@@ -427,112 +439,117 @@ if JUPYTER_AVAILABLE:
     class JupyterViewerWidget(DOMWidget, JupyterViewerBase):
         """
         Jupyter widget for 3D visualization using WebGL.
-        
+
         This widget provides interactive 3D visualization in Jupyter notebooks
         with support for shape display, selection, and manipulation.
         """
+
         # Widget traits
-        _model_name = Unicode('JupyterViewerModel').tag(sync=True)
-        _model_module = Unicode('pyocc-jupyter').tag(sync=True)
-        _model_module_version = Unicode('^0.1.0').tag(sync=True)
-        _view_name = Unicode('JupyterViewerView').tag(sync=True)
-        _view_module = Unicode('pyocc-jupyter').tag(sync=True)
-        _view_module_version = Unicode('^0.1.0').tag(sync=True)
-        
+        _model_name = Unicode("JupyterViewerModel").tag(sync=True)
+        _model_module = Unicode("pyocc-jupyter").tag(sync=True)
+        _model_module_version = Unicode("^0.1.0").tag(sync=True)
+        _view_name = Unicode("JupyterViewerView").tag(sync=True)
+        _view_module = Unicode("pyocc-jupyter").tag(sync=True)
+        _view_module_version = Unicode("^0.1.0").tag(sync=True)
+
         # Widget traits
         shapes = TraitDict({}).tag(sync=True)
         camera_position = TraitList([10.0, 10.0, 10.0]).tag(sync=True)
         camera_target = TraitList([0.0, 0.0, 0.0]).tag(sync=True)
         background_color = TraitList([0.9, 0.9, 0.9]).tag(sync=True)
-        width = Unicode('100%').tag(sync=True)
-        height = Unicode('400px').tag(sync=True)
+        width = Unicode("100%").tag(sync=True)
+        height = Unicode("400px").tag(sync=True)
         axes_visible = Bool(True).tag(sync=True)
         grid_visible = Bool(True).tag(sync=True)
         wireframe_mode = Bool(False).tag(sync=True)
-        
-        def __init__(self, width='100%', height='400px', **kwargs):
+
+        def __init__(self, width="100%", height="400px", **kwargs):
             """Initialize the Jupyter viewer widget."""
             DOMWidget.__init__(self, **kwargs)
             JupyterViewerBase.__init__(self, width, height)
             self.width = width
             self.height = height
-        
+
         # Override methods to update widget traits
         def display_shape(self, shape, color=None, transparency=0.0, material=None) -> str:
             """Display a shape and update the widget."""
             shape_id = super().display_shape(shape, color, transparency, material)
             self.shapes = self._shapes
             return shape_id
-            
+
         def display_wireframe(self, shape, color=None, thickness=1.0) -> str:
             """Display wireframe and update the widget."""
             shape_id = super().display_wireframe(shape, color, thickness)
             self.shapes = self._shapes
             return shape_id
-            
+
         def display_points(self, points: np.ndarray, color=None, size=5.0) -> str:
             """Display points and update the widget."""
             shape_id = super().display_points(points, color, size)
             self.shapes = self._shapes
             return shape_id
-            
-        def display_face_colormap(self, solid, values_for_faces: np.ndarray,
-                                colormap='viridis', alpha=1.0) -> str:
+
+        def display_face_colormap(
+            self, solid, values_for_faces: np.ndarray, colormap="viridis", alpha=1.0
+        ) -> str:
             """Display face colormap and update the widget."""
             shape_id = super().display_face_colormap(solid, values_for_faces, colormap, alpha)
             self.shapes = self._shapes
             return shape_id
-            
-        def display_unit_vectors(self, points: np.ndarray, directions: np.ndarray,
-                               length=1.0, color=None) -> str:
+
+        def display_unit_vectors(
+            self, points: np.ndarray, directions: np.ndarray, length=1.0, color=None
+        ) -> str:
             """Display unit vectors and update the widget."""
             shape_id = super().display_unit_vectors(points, directions, length, color)
             self.shapes = self._shapes
             return shape_id
-            
+
         def remove_shape(self, shape_id: str) -> None:
             """Remove a shape and update the widget."""
             super().remove_shape(shape_id)
             self.shapes = self._shapes
-            
+
         def clear_display(self) -> None:
             """Clear all shapes and update the widget."""
             super().clear_display()
             self.shapes = {}
-            
-        def set_camera_position(self, position: np.ndarray, target: Optional[np.ndarray] = None) -> None:
+
+        def set_camera_position(
+            self, position: np.ndarray, target: Optional[np.ndarray] = None
+        ) -> None:
             """Set camera position and update the widget."""
             super().set_camera_position(position, target)
             self.camera_position = self._camera_position
             if target is not None:
                 self.camera_target = self._camera_target
-                
+
         def fit_view(self) -> None:
             """Fit view to shapes and update the widget."""
             super().fit_view()
             self.camera_position = self._camera_position
             self.camera_target = self._camera_target
-            
+
         def set_background_color(self, color) -> None:
             """Set background color and update the widget."""
             super().set_background_color(color)
             self.background_color = self._background_color
-            
+
         def enable_wireframe(self) -> None:
             """Enable wireframe mode and update the widget."""
             super().enable_wireframe()
             self.wireframe_mode = True
-            
+
         def disable_wireframe(self) -> None:
             """Disable wireframe mode and update the widget."""
             super().disable_wireframe()
             self.wireframe_mode = False
-            
+
         def show_axes(self, show=True) -> None:
             """Show/hide axes and update the widget."""
             super().show_axes(show)
             self.axes_visible = show
-            
+
         def show_grid(self, show=True) -> None:
             """Show/hide grid and update the widget."""
             super().show_grid(show)
@@ -544,7 +561,7 @@ else:
     # Define a placeholder class when Jupyter is not available
     class JupyterViewer:
         """Placeholder for JupyterViewer when Jupyter is not available."""
-        
+
         def __init__(self, *args, **kwargs):
             """Initialize the placeholder."""
             raise ImportError("Jupyter packages not available. Install ipywidgets and IPython.")
@@ -566,17 +583,17 @@ def display_shape(shape, **kwargs):
     """
     if not JUPYTER_AVAILABLE:
         raise ImportError("Jupyter packages not available. Install ipywidgets and IPython.")
-        
+
     # Create the appropriate viewer class
     viewer = JupyterViewerWidget() if JUPYTER_AVAILABLE else JupyterViewerBase()
-    
+
     # Display the shape
     viewer.display_shape(shape, **kwargs)
-    
+
     # Display the widget if in Jupyter
     if JUPYTER_AVAILABLE:
         display(viewer)
-    
+
     return viewer
 
 
@@ -594,7 +611,7 @@ def display_shapes(shapes, colors=None, **kwargs):
     """
     if not JUPYTER_AVAILABLE:
         raise ImportError("Jupyter packages not available. Install ipywidgets and IPython.")
-        
+
     # Create the appropriate viewer class
     viewer = JupyterViewerWidget() if JUPYTER_AVAILABLE else JupyterViewerBase()
 
@@ -602,16 +619,16 @@ def display_shapes(shapes, colors=None, **kwargs):
     for i, shape in enumerate(shapes):
         shape_kwargs = dict(kwargs)
         if colors is not None and i < len(colors):
-            shape_kwargs['color'] = colors[i]
+            shape_kwargs["color"] = colors[i]
         viewer.display_shape(shape, **shape_kwargs)
 
     # Fit view to all shapes
     viewer.fit_view()
-    
+
     # Display the widget if in Jupyter
     if JUPYTER_AVAILABLE:
         display(viewer)
-    
+
     return viewer
 
 

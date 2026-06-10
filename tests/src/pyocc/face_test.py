@@ -1,19 +1,18 @@
 """
 Tests for the face.py module containing Face implementation.
 """
+
 import unittest
+
 import numpy as np
-from OCC.Core.TopoDS import TopoDS_Face
 from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeFace
-from OCC.Core.gp import gp_Pnt, gp_Dir, gp_Ax3, gp_Pln, gp_Circ, gp_XOY
-from OCC.Core.GeomAbs import GeomAbs_Plane
 from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakeCylinder
+from OCC.Core.GeomAbs import GeomAbs_Plane
+from OCC.Core.gp import gp_Ax3, gp_Dir, gp_Pln, gp_Pnt
 
 from pyocc.face import Face
-from pyocc.wire import Wire
-from pyocc.solid import Solid
 from pyocc.geometry.box import Box
-from pyocc.geometry.interval import Interval
+from pyocc.solid import Solid
 
 
 class FaceTest(unittest.TestCase):
@@ -100,7 +99,9 @@ class FaceTest(unittest.TestCase):
         self.assertAlmostEqual(curvature, 0.0, places=5)  # Gaussian curvature is 0 for cylinder
 
         mean_curvature = self.cylinder_face.mean_curvature(0, 5)
-        self.assertAlmostEqual(abs(mean_curvature), 1/(2*5.0), places=5)  # (1/radius + 0)/2 = 1/(2*radius)
+        self.assertAlmostEqual(
+            abs(mean_curvature), 1 / (2 * 5.0), places=5
+        )  # (1/radius + 0)/2 = 1/(2*radius)
 
     def test_project_point(self):
         """Test point projection."""
@@ -121,7 +122,7 @@ class FaceTest(unittest.TestCase):
 
         # Box faces total area = 2(LW + LH + WH)
         box_faces_area = sum(face.area() for face in self.box.faces())
-        expected_area = 2 * (10*20 + 10*30 + 20*30)
+        expected_area = 2 * (10 * 20 + 10 * 30 + 20 * 30)
         self.assertAlmostEqual(box_faces_area, expected_area, places=1)
 
     def test_container_mixins(self):
@@ -151,5 +152,5 @@ class FaceTest(unittest.TestCase):
         self.assertTrue("area=" in str(self.plane_face))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

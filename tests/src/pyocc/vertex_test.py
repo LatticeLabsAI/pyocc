@@ -1,14 +1,15 @@
 """
 Tests for the vertex.py module containing Vertex implementation.
 """
+
 import unittest
+
 import numpy as np
-from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakeBox
 from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeVertex
 from OCC.Core.gp import gp_Pnt
 
-from pyocc.vertex import Vertex
 from pyocc.solid import Solid
+from pyocc.vertex import Vertex
 
 
 class VertexTest(unittest.TestCase):
@@ -70,5 +71,5 @@ class VertexTest(unittest.TestCase):
         self.assertTrue("Vertex(10.000, 20.000, 30.000)" in str(self.other_vertex))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

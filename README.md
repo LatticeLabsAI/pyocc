@@ -1,7 +1,8 @@
 # PyOCC: Modern Python CAD Library
 
-[![Python](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
-[![OpenCASCADE](https://img.shields.io/badge/OpenCASCADE-7.8.1-green.svg)](https://www.opencascade.com/)
+[![Checks](https://github.com/LatticeLabsAI/pyocc/actions/workflows/check.yml/badge.svg)](https://github.com/LatticeLabsAI/pyocc/actions/workflows/check.yml)
+[![Python](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
+[![OpenCASCADE](https://img.shields.io/badge/OpenCASCADE-7.9-green.svg)](https://www.opencascade.com/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **PyOCC** is a modern, Pythonic computer-aided design (CAD) library built on top of [pythonocc-core](https://github.com/tpaviot/pythonocc-core). It provides a clean, intuitive API for geometric modeling, visualization, and analysis while leveraging the power of the OpenCASCADE geometric modeling kernel.
@@ -9,24 +10,28 @@
 ## 🚀 Key Features
 
 ### **Clean Architecture**
+
 - **Mixin-Based Design**: Compose functionality from reusable components
 - **Lazy Evaluation**: Compute expensive operations only when needed
 - **Type Safety**: Comprehensive type hints throughout the codebase
 - **NumPy Integration**: Geometric data as NumPy arrays for scientific computing
 
 ### **Comprehensive Geometry Support**
+
 - **3D Solids**: Volumes with Boolean operations (union, difference, intersection)
 - **Surfaces & Faces**: UV-parameterized surfaces with curvature analysis
 - **Curves & Edges**: Parametric curves with arc-length parameterization
 - **Topological Analysis**: Rich connectivity queries and adjacency relationships
 
 ### **Multiple Visualization Backends**
+
 - **Interactive 3D Viewer**: Cross-platform desktop visualization
 - **Jupyter Integration**: WebGL-based notebook visualization
 - **Offscreen Rendering**: Batch image generation and multi-view rendering
 - **Custom Materials**: Advanced shading and lighting controls
 
 ### **Industrial I/O Support**
+
 - **STEP/IGES**: Industry-standard CAD file formats
 - **STL**: 3D printing and rapid prototyping
 - **Native OCC**: High-performance binary format
@@ -37,31 +42,32 @@
 ## 📦 Installation
 
 ### Prerequisites
-- Python 3.8 or higher
-- NumPy
-- pythonocc-core 7.8.1+
 
-### Install from Source
+- conda or mamba (pythonocc-core is distributed via conda-forge only)
+- Python 3.10 or higher
+- pythonocc-core 7.9+ (OpenCASCADE), NumPy, SciPy
+
+### Install from source
+
+`pythonocc-core` (the OpenCASCADE bindings) is **not** available on PyPI — it is
+distributed through conda-forge. Use the provided conda/mamba environment, which
+also installs the visualization, Jupyter, and graph dependencies:
+
 ```bash
-git clone https://github.com/upsln/pyocc.git
+git clone https://github.com/LatticeLabsAI/pyocc.git
 cd pyocc
+
+# Create and activate the environment (mamba is faster; conda also works)
+mamba env create -f environment.yml
+mamba activate pyocc
+
+# Install PyOCC itself (editable)
 pip install -e .
 ```
 
-### Dependencies
-```bash
-# Core dependencies
-pip install numpy pythonocc-core
-
-# Visualization dependencies (optional)
-pip install PyQt6  # or PyQt5, tkinter comes with Python
-
-# Jupyter support (optional)
-pip install jupyter ipywidgets pythreejs
-
-# Graph analysis (optional)
-pip install networkx
-```
+> `pip install -e .` installs the pure-Python dependencies and PyOCC, but **not**
+> OpenCASCADE — that comes from the conda environment above. A common mistake is
+> `mamba create env pyocc`; the correct form is `mamba env create -f environment.yml`.
 
 ---
 
@@ -71,18 +77,20 @@ PyOCC uses a **mixin-based architecture** that composes functionality from speci
 
 ```python
 class Solid(Shape,
-           VertexContainerMixin, EdgeContainerMixin,
-           FaceContainerMixin, WireContainerMixin, ShellContainerMixin,
-           BoundingBoxMixin, SurfacePropertiesMixin, VolumePropertiesMixin,
-           TriangulatorMixin):
-    """A 3D solid composed from multiple capability mixins."""
+            VertexContainerMixin, WireContainerMixin, ShellContainerMixin,
+            SurfacePropertiesMixin, VolumePropertiesMixin, TriangulatorMixin,
+            BottomUpFaceIterator, BottomUpEdgeIterator):
+    """A 3D solid composed from Shape plus capability mixins."""
     pass
+
+# `Shape` already provides FaceContainerMixin, EdgeContainerMixin, and
+# BoundingBoxMixin, so subclasses must NOT re-list them (doing so breaks the MRO).
 ```
 
 ### Core Mixins
 
 | Mixin | Functionality |
-|-------|---------------|
+| ----- | ------------- |
 | `VertexContainerMixin` | Access and iterate over vertices |
 | `EdgeContainerMixin` | Edge operations and adjacency queries |
 | `FaceContainerMixin` | Face access with topological relationships |
@@ -108,9 +116,9 @@ box = Solid.make_box(10, 20, 30)
 # Create a sphere
 sphere = Solid.make_sphere(radius=15, center=np.array([25, 0, 0]))
 
-# Boolean operations
-union_result = box.union(sphere)
-difference_result = box.difference(sphere)
+# Boolean operations (static methods taking two solids)
+union_result = Solid.union(box, sphere)
+difference_result = Solid.difference(box, sphere)
 
 # Display the result
 viewer = create_viewer()
@@ -287,11 +295,11 @@ refined_vertices, refined_triangles = box.get_triangles()
 ### Topological Graph Analysis
 
 ```python
-from pyocc.graph import create_face_adjacency_graph, create_vertex_adjacency_graph
+from pyocc.graph import face_adjacency, vertex_adjacency
 
-# Create graphs for analysis
-face_graph = create_face_adjacency_graph(box)
-vertex_graph = create_vertex_adjacency_graph(box)
+# Create NetworkX adjacency graphs for analysis
+face_graph = face_adjacency(box)
+vertex_graph = vertex_adjacency(box)
 
 # NetworkX integration
 import networkx as nx
@@ -376,7 +384,7 @@ assert analyzer  # All edges properly oriented
 
 ## 🏗️ Project Structure
 
-```
+```text
 pyocc/
 ├── src/pyocc/
 │   ├── base.py              # Core mixin classes
@@ -410,13 +418,16 @@ We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) f
 ### Development Setup
 
 ```bash
-git clone https://github.com/upsln/pyocc.git
+git clone https://github.com/LatticeLabsAI/pyocc.git
 cd pyocc
-pip install -e ".[dev]"
-pytest tests/
+mamba env create -f environment.yml
+mamba activate pyocc
+pip install -e .
+pytest
 ```
 
 ### Code Style
+
 - Follow PEP 8 guidelines
 - Use type hints for all public APIs
 - Comprehensive docstrings (Google style)
@@ -450,18 +461,19 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 👨‍💻 Author
 
-**Ryan O'Boyle**
-- GitHub: [@LayerDynamics](https://github.com/LayerDynamics)
-- Email: rvo@upsln.com
+- **Name**: Ryan O'Boyle
+- **GitHub**: [@LayerDynamics](https://github.com/LayerDynamics)
+- **Email**: [layerdynamics@proton.me](layerdynamics@proton.me)
 
 ---
 
 ## 🔗 Links
 
-- [PyOCC Documentation](https://upsln.github.io/pyocc/)
+- [Architecture Guide](docs/architecture.md)
+- [Developer Guide](docs/developer_guide.md)
 - [OpenCASCADE Technology](https://www.opencascade.com/)
 - [pythonocc-core](https://github.com/tpaviot/pythonocc-core)
-- [Issue Tracker](https://github.com/upsln/pyocc/issues)
+- [Issue Tracker](https://github.com/LatticeLabsAI/pyocc/issues)
 
 ---
 

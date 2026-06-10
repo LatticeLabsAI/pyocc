@@ -5,29 +5,29 @@ This module provides the EdgeDataExtractor class which analyzes the geometric
 relationship between faces that meet at an edge, including convexity analysis
 and geometric data sampling along edges.
 """
-import numpy as np
-from enum import Enum
-from typing import List, Tuple, Dict, Optional
-import logging
 
-from OCC.Core.TopTools import TopTools_IndexedDataMapOfShapeListOfShape
-from OCC.Core.TopExp import TopExp_Explorer, topexp
-from OCC.Core.TopAbs import TopAbs_EDGE, TopAbs_FACE
+import logging
+from enum import Enum
+
+import numpy as np
 from OCC.Core.BRep import BRep_Tool
-from OCC.Core.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
-from OCC.Core.GeomLProp import GeomLProp_CLProps, GeomLProp_SLProps
-from OCC.Core.gp import gp_Pnt, gp_Vec, gp_Dir
-from OCC.Core.Precision import precision_Confusion
-from OCC.Core.BRepLib import BRepLib_FindSurface
+from OCC.Core.BRepAdaptor import BRepAdaptor_Curve
 from OCC.Core.GeomAPI import GeomAPI_ProjectPointOnSurf
+from OCC.Core.GeomLProp import GeomLProp_CLProps
+from OCC.Core.gp import gp_Pnt
+from OCC.Core.Precision import precision_Confusion
+from OCC.Core.TopAbs import TopAbs_EDGE, TopAbs_FACE
+from OCC.Core.TopExp import topexp
+from OCC.Core.TopTools import TopTools_IndexedDataMapOfShapeListOfShape
 
 
 class EdgeConvexity(Enum):
     """Enum for edge convexity classification."""
-    CONVEX = "convex"      # Faces form an outward-pointing edge (like box corner)
-    CONCAVE = "concave"    # Faces form an inward-pointing edge (like groove)
-    SMOOTH = "smooth"      # Faces are tangent at the edge (like filleted corner)
-    UNDEFINED = "undefined" # Cannot determine or edge has only one face
+
+    CONVEX = "convex"  # Faces form an outward-pointing edge (like box corner)
+    CONCAVE = "concave"  # Faces form an inward-pointing edge (like groove)
+    SMOOTH = "smooth"  # Faces are tangent at the edge (like filleted corner)
+    UNDEFINED = "undefined"  # Cannot determine or edge has only one face
 
 
 class EdgeDataExtractor:
@@ -75,10 +75,7 @@ class EdgeDataExtractor:
         # Use TopExp to find faces adjacent to the edge
         edge_face_map = TopTools_IndexedDataMapOfShapeListOfShape()
         topexp.MapShapesAndAncestors(
-            self.solid.topods_shape(),
-            TopAbs_EDGE,
-            TopAbs_FACE,
-            edge_face_map
+            self.solid.topods_shape(), TopAbs_EDGE, TopAbs_FACE, edge_face_map
         )
 
         adjacent_faces = []
@@ -93,16 +90,18 @@ class EdgeDataExtractor:
                     face_shape = iterator.Value()
                     # Import Face class here to avoid circular imports
                     from pyocc.face import Face
+
                     adjacent_faces.append(Face(face_shape))
                     iterator.Next()
-            except:
+            except Exception:
                 # Fallback: try converting to Python list
                 try:
                     faces_as_list = list(face_list)
                     for face_shape in faces_as_list:
                         from pyocc.face import Face
+
                         adjacent_faces.append(Face(face_shape))
-                except:
+                except Exception:
                     pass
 
         self._adjacent_faces = adjacent_faces
@@ -145,6 +144,7 @@ class EdgeDataExtractor:
 
         # Take the most common vote
         from collections import Counter
+
         vote_counts = Counter(convexity_votes)
         return vote_counts.most_common(1)[0][0]
 
@@ -265,10 +265,10 @@ class EdgeDataExtractor:
             tangents[i] = self.edge.tangent(u)
 
         result = {
-            'points': points,
-            'tangents': tangents,
-            'parameters': parameters,
-            'convexity': self.classify_convexity(num_samples=min(num_samples, 5))
+            "points": points,
+            "tangents": tangents,
+            "parameters": parameters,
+            "convexity": self.classify_convexity(num_samples=min(num_samples, 5)),
         }
 
         # Add face normals if adjacent faces are available
@@ -281,11 +281,11 @@ class EdgeDataExtractor:
                 if uv is not None:
                     try:
                         normals_face1[i] = adjacent_faces[0].normal(uv)
-                    except:
+                    except Exception:
                         normals_face1[i] = np.array([0, 0, 1])  # Default normal
                 else:
                     normals_face1[i] = np.array([0, 0, 1])
-            result['normals_face1'] = normals_face1
+            result["normals_face1"] = normals_face1
 
         if len(adjacent_faces) >= 2:
             normals_face2 = np.zeros((num_samples, 3))
@@ -294,11 +294,11 @@ class EdgeDataExtractor:
                 if uv is not None:
                     try:
                         normals_face2[i] = adjacent_faces[1].normal(uv)
-                    except:
+                    except Exception:
                         normals_face2[i] = np.array([0, 0, 1])  # Default normal
                 else:
                     normals_face2[i] = np.array([0, 0, 1])
-            result['normals_face2'] = normals_face2
+            result["normals_face2"] = normals_face2
 
         return result
 
@@ -334,14 +334,14 @@ class EdgeDataExtractor:
                 else:
                     curvatures[i] = 0.0
 
-            except:
+            except Exception:
                 curvatures[i] = 0.0
 
         return {
-            'parameters': parameters,
-            'curvatures': curvatures,
-            'max_curvature': np.max(curvatures),
-            'min_curvature': np.min(curvatures)
+            "parameters": parameters,
+            "curvatures": curvatures,
+            "max_curvature": np.max(curvatures),
+            "min_curvature": np.min(curvatures),
         }
 
     def is_sharp_edge(self, angle_threshold_degrees=30):

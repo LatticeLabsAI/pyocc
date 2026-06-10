@@ -5,11 +5,12 @@ This module provides utility functions for converting between different
 geometric representations, especially between NumPy arrays and OpenCASCADE
 geometric types.
 """
-import numpy as np
-from typing import Union, Tuple, Any
 
-from OCC.Core.gp import gp_Pnt, gp_Pnt2d, gp_Vec, gp_Dir, gp_Ax1, gp_Trsf
+from typing import Any, Union
+
+import numpy as np
 from OCC.Core.Bnd import Bnd_Box
+from OCC.Core.gp import gp_Dir, gp_Pnt, gp_Pnt2d, gp_Trsf, gp_Vec
 
 from .box import Box
 
@@ -144,7 +145,7 @@ def to_numpy(any_2d_or_3d_type: Any, dtype=np.float32) -> np.ndarray:
         mat = np.eye(4, dtype=dtype)
         for i in range(3):
             for j in range(4):
-                mat[i, j] = any_2d_or_3d_type.Value(i+1, j+1)
+                mat[i, j] = any_2d_or_3d_type.Value(i + 1, j + 1)
         return mat
     elif isinstance(any_2d_or_3d_type, np.ndarray):
         return any_2d_or_3d_type.astype(dtype)
@@ -195,11 +196,7 @@ def to_gp_dir(any_3d_type: Union[tuple, list, np.ndarray]) -> gp_Dir:
     if len(any_3d_type) != 3:
         raise ValueError("Direction must have exactly 3 coordinates")
 
-    return gp_Dir(
-        float(any_3d_type[0]),
-        float(any_3d_type[1]),
-        float(any_3d_type[2])
-    )
+    return gp_Dir(float(any_3d_type[0]), float(any_3d_type[1]), float(any_3d_type[2]))
 
 
 def to_gp_vec(any_3d_type: Union[tuple, list, np.ndarray]) -> gp_Vec:
@@ -218,11 +215,7 @@ def to_gp_vec(any_3d_type: Union[tuple, list, np.ndarray]) -> gp_Vec:
     if len(any_3d_type) != 3:
         raise ValueError("Vector must have exactly 3 coordinates")
 
-    return gp_Vec(
-        float(any_3d_type[0]),
-        float(any_3d_type[1]),
-        float(any_3d_type[2])
-    )
+    return gp_Vec(float(any_3d_type[0]), float(any_3d_type[1]), float(any_3d_type[2]))
 
 
 def normalize_vector(vec: np.ndarray) -> np.ndarray:
@@ -291,26 +284,27 @@ def angle_between_vectors(v1: np.ndarray, v2: np.ndarray) -> float:
 def vector_angle(v1: np.ndarray, v2: np.ndarray) -> float:
     """
     Calculate angle between two vectors in radians.
-    
+
     This function computes the smallest angle between two vectors.
-    
+
     Args:
         v1 (np.ndarray): First vector
         v2 (np.ndarray): Second vector
-        
+
     Returns:
         float: Angle in radians [0, π]
     """
     v1_norm = normalize_vector(v1)
     v2_norm = normalize_vector(v2)
-    
+
     # Clamp dot product to handle numerical errors
     dot = np.clip(np.dot(v1_norm, v2_norm), -1.0, 1.0)
     return np.arccos(dot)
 
 
-def project_point_to_line(point: np.ndarray, line_start: np.ndarray,
-                         line_end: np.ndarray) -> np.ndarray:
+def project_point_to_line(
+    point: np.ndarray, line_start: np.ndarray, line_end: np.ndarray
+) -> np.ndarray:
     """
     Project a point onto a line.
 
@@ -324,21 +318,22 @@ def project_point_to_line(point: np.ndarray, line_start: np.ndarray,
     """
     # Normalize the line direction vector
     line_dir_normalized = normalize_vector(line_end - line_start)
-    
+
     # Vector from line_point to point
     vec_to_point = point - line_start
-    
+
     # Project vec_to_point onto the line direction
     projection = np.dot(vec_to_point, line_dir_normalized)
-    
+
     # Calculate the closest point on the line
     projected_point = line_start + projection * line_dir_normalized
-    
+
     return projected_point
 
 
-def point_line_distance(point: np.ndarray, line_point: np.ndarray, 
-                       line_direction: np.ndarray) -> float:
+def point_line_distance(
+    point: np.ndarray, line_point: np.ndarray, line_direction: np.ndarray
+) -> float:
     """
     Calculate the shortest distance from a point to a line.
 
@@ -352,22 +347,23 @@ def point_line_distance(point: np.ndarray, line_point: np.ndarray,
     """
     # Normalize the line direction vector
     line_dir_normalized = normalize_vector(line_direction)
-    
+
     # Vector from line_point to point
     vec_to_point = point - line_point
-    
+
     # Project vec_to_point onto the line direction
     projection = np.dot(vec_to_point, line_dir_normalized)
-    
+
     # Calculate the closest point on the line
     closest_point = line_point + projection * line_dir_normalized
-    
+
     # Return the distance between the original point and the closest point on the line
     return np.linalg.norm(point - closest_point)
 
 
-def point_plane_distance(point: np.ndarray, plane_point: np.ndarray, 
-                        plane_normal: np.ndarray) -> float:
+def point_plane_distance(
+    point: np.ndarray, plane_point: np.ndarray, plane_normal: np.ndarray
+) -> float:
     """
     Calculate the shortest distance from a point to a plane.
 
@@ -381,17 +377,18 @@ def point_plane_distance(point: np.ndarray, plane_point: np.ndarray,
     """
     # Normalize the plane normal vector
     normal = normalize_vector(plane_normal)
-    
+
     # Vector from plane_point to point
     vec_to_point = point - plane_point
-    
+
     # The distance is the absolute value of the dot product
     # between the normalized normal and the vector to the point
     return abs(np.dot(normal, vec_to_point))
 
 
-def project_point_to_plane(point: np.ndarray, plane_point: np.ndarray, 
-                          plane_normal: np.ndarray) -> np.ndarray:
+def project_point_to_plane(
+    point: np.ndarray, plane_point: np.ndarray, plane_normal: np.ndarray
+) -> np.ndarray:
     """
     Project a point onto a plane.
 
@@ -405,21 +402,20 @@ def project_point_to_plane(point: np.ndarray, plane_point: np.ndarray,
     """
     # Normalize the plane normal
     normal = normalize_vector(plane_normal)
-    
+
     # Vector from plane_point to point
     vec_to_point = point - plane_point
-    
+
     # Distance from point to plane along the normal direction
     distance = np.dot(vec_to_point, normal)
-    
+
     # Subtract the normal component to get the projection
     projected_point = point - distance * normal
-    
+
     return projected_point
 
 
-def is_colinear(p1: np.ndarray, p2: np.ndarray, p3: np.ndarray,
-                tolerance: float = 1e-10) -> bool:
+def is_colinear(p1: np.ndarray, p2: np.ndarray, p3: np.ndarray, tolerance: float = 1e-10) -> bool:
     """
     Check if three points are colinear.
 
@@ -461,7 +457,7 @@ def cross_product(v1: np.ndarray, v2: np.ndarray) -> np.ndarray:
 def compute_triangle_normal(p1: np.ndarray, p2: np.ndarray, p3: np.ndarray) -> np.ndarray:
     """
     Calculate the normal vector of a triangle.
-    
+
     The normal points in the direction determined by the right-hand rule,
     moving from p1 to p2 to p3.
 
@@ -476,10 +472,10 @@ def compute_triangle_normal(p1: np.ndarray, p2: np.ndarray, p3: np.ndarray) -> n
     # Calculate two edges of the triangle
     edge1 = p2 - p1
     edge2 = p3 - p1
-    
+
     # Calculate the cross product of the edges
     normal = np.cross(edge1, edge2)
-    
+
     # Normalize the normal vector
     return normalize_vector(normal)
 
@@ -499,15 +495,17 @@ def compute_triangle_area(p1: np.ndarray, p2: np.ndarray, p3: np.ndarray) -> flo
     # Calculate two edges of the triangle
     edge1 = p2 - p1
     edge2 = p3 - p1
-    
+
     # Calculate the cross product of the edges
     cross = np.cross(edge1, edge2)
-    
+
     # The area is half the magnitude of the cross product
     return np.linalg.norm(cross) / 2.0
 
 
-def barycentric_coordinates(p: np.ndarray, p1: np.ndarray, p2: np.ndarray, p3: np.ndarray) -> np.ndarray:
+def barycentric_coordinates(
+    p: np.ndarray, p1: np.ndarray, p2: np.ndarray, p3: np.ndarray
+) -> np.ndarray:
     """
     Calculate barycentric coordinates of a point with respect to a triangle.
 
@@ -524,29 +522,35 @@ def barycentric_coordinates(p: np.ndarray, p1: np.ndarray, p2: np.ndarray, p3: n
     v0 = p2 - p1
     v1 = p3 - p1
     v2 = p - p1
-    
+
     # Compute dot products
     d00 = np.dot(v0, v0)
     d01 = np.dot(v0, v1)
     d11 = np.dot(v1, v1)
     d20 = np.dot(v2, v0)
     d21 = np.dot(v2, v1)
-    
+
     # Compute barycentric coordinates
     denom = d00 * d11 - d01 * d01
     if abs(denom) < 1e-10:
         # Degenerate triangle
         return np.array([0.0, 0.0, 0.0])
-        
+
     v = (d11 * d20 - d01 * d21) / denom
     w = (d00 * d21 - d01 * d20) / denom
     u = 1.0 - v - w
-    
+
     return np.array([u, v, w])
 
 
-def point_in_triangle(p: np.ndarray, p1: np.ndarray, p2: np.ndarray, p3: np.ndarray, 
-                     include_boundary: bool = True, tolerance: float = 1e-10) -> bool:
+def point_in_triangle(
+    p: np.ndarray,
+    p1: np.ndarray,
+    p2: np.ndarray,
+    p3: np.ndarray,
+    include_boundary: bool = True,
+    tolerance: float = 1e-10,
+) -> bool:
     """
     Check if a point is inside a triangle.
 
@@ -563,7 +567,7 @@ def point_in_triangle(p: np.ndarray, p1: np.ndarray, p2: np.ndarray, p3: np.ndar
     """
     # Calculate barycentric coordinates
     coords = barycentric_coordinates(p, p1, p2, p3)
-    
+
     if include_boundary:
         # Point is inside or on the boundary if all coordinates are >= 0
         return bool(np.all(coords >= -tolerance))
@@ -599,21 +603,23 @@ def create_rotation_matrix(axis: np.ndarray, angle: float) -> np.ndarray:
     """
     # Normalize the axis
     axis = normalize_vector(axis)
-    
+
     # Using Rodrigues' rotation formula
     a = np.cos(angle)
     b = 1.0 - a
     c = np.sin(angle)
-    
+
     x, y, z = axis
-    
+
     # Build the rotation matrix
-    matrix = np.array([
-        [a + b*x*x,    b*x*y - c*z,  b*x*z + c*y],
-        [b*x*y + c*z,  a + b*y*y,    b*y*z - c*x],
-        [b*x*z - c*y,  b*y*z + c*x,  a + b*z*z]
-    ])
-    
+    matrix = np.array(
+        [
+            [a + b * x * x, b * x * y - c * z, b * x * z + c * y],
+            [b * x * y + c * z, a + b * y * y, b * y * z - c * x],
+            [b * x * z - c * y, b * y * z + c * x, a + b * z * z],
+        ]
+    )
+
     return matrix
 
 
@@ -629,15 +635,15 @@ def create_translation_matrix(translation: np.ndarray) -> np.ndarray:
     """
     if len(translation) != 3:
         raise ValueError("Translation vector must have exactly 3 components")
-        
+
     # Create identity matrix
     matrix = np.eye(4)
-    
+
     # Set translation components in the last column
     matrix[0, 3] = float(translation[0])
     matrix[1, 3] = float(translation[1])
     matrix[2, 3] = float(translation[2])
-    
+
     return matrix
 
 
@@ -654,7 +660,7 @@ def create_scale_matrix(scale: Union[float, np.ndarray]) -> np.ndarray:
     """
     # Create identity matrix
     matrix = np.eye(4)
-    
+
     # Uniform scaling case
     if isinstance(scale, (int, float)):
         matrix[0, 0] = float(scale)
@@ -667,7 +673,7 @@ def create_scale_matrix(scale: Union[float, np.ndarray]) -> np.ndarray:
         matrix[0, 0] = float(scale[0])
         matrix[1, 1] = float(scale[1])
         matrix[2, 2] = float(scale[2])
-    
+
     return matrix
 
 
@@ -685,58 +691,60 @@ def transform_points(points: np.ndarray, transform_matrix: np.ndarray) -> np.nda
     # Check dimensions
     if len(points.shape) != 2:
         raise ValueError("Points must be a 2D array with shape (N, D)")
-    
+
     point_dim = points.shape[1]
     matrix_shape = transform_matrix.shape
-    
+
     # Handle 3D points with 4x4 homogeneous transformation
     if point_dim == 3 and matrix_shape == (4, 4):
         # Convert to homogeneous coordinates (add w=1)
         homogeneous_points = np.ones((len(points), 4))
         homogeneous_points[:, 0:3] = points
-        
+
         # Apply transformation
         transformed = np.dot(homogeneous_points, transform_matrix.T)
-        
+
         # Convert back to Cartesian coordinates (divide by w)
         w = transformed[:, 3:4]  # Keep this as a column vector for broadcasting
         mask = np.abs(w) > 1e-10  # Avoid division by zero
         result = np.zeros_like(points)
-        
+
         # Only divide by w where w is non-zero
         if np.all(mask):
             result = transformed[:, 0:3] / w
         else:
             result[mask.flatten()] = transformed[mask.flatten(), 0:3] / w[mask]
-            
+
         return result
-    
+
     # Handle 2D points with 3x3 homogeneous transformation
     elif point_dim == 2 and matrix_shape == (3, 3):
         # Convert to homogeneous coordinates (add w=1)
         homogeneous_points = np.ones((len(points), 3))
         homogeneous_points[:, 0:2] = points
-        
+
         # Apply transformation
         transformed = np.dot(homogeneous_points, transform_matrix.T)
-        
+
         # Convert back to Cartesian coordinates (divide by w)
         w = transformed[:, 2:3]
         mask = np.abs(w) > 1e-10  # Avoid division by zero
         result = np.zeros_like(transformed[:, 0:2])
         result[mask.flatten()] = transformed[mask.flatten(), 0:2] / w[mask]
         return result
-    
+
     # Handle 3D points with 3x3 rotation/scaling (no translation)
     elif point_dim == 3 and matrix_shape == (3, 3):
         return np.dot(points, transform_matrix.T)
-    
+
     # Handle special case of 3x4 matrix (convert to 4x4)
     elif matrix_shape == (3, 4):
         full_matrix = np.eye(4)
         full_matrix[0:3, :] = transform_matrix
         return transform_points(points, full_matrix)
-    
+
     else:
-        raise ValueError(f"Unsupported combination: points shape {points.shape} with " 
-                         f"transformation matrix shape {matrix_shape}")
+        raise ValueError(
+            f"Unsupported combination: points shape {points.shape} with "
+            f"transformation matrix shape {matrix_shape}"
+        )

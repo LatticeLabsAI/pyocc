@@ -7,39 +7,38 @@ shape functionality. Using mixins allows for reusable functionality to be compos
 across different shape types.
 """
 
-import numpy as np
 import logging
-from typing import TYPE_CHECKING, Iterator, List, Optional, Tuple, Union, Any
-from OCC.Core.TopExp import TopExp_Explorer
-from OCC.Core.TopExp import topexp
-from OCC.Core.TopTools import TopTools_IndexedMapOfShape
+from typing import TYPE_CHECKING, Iterator, List, Optional, Tuple
+
+import numpy as np
+from OCC.Core.Bnd import Bnd_Box
+from OCC.Core.BRep import BRep_Tool
+from OCC.Core.BRepBndLib import brepbndlib
+from OCC.Core.BRepGProp import brepgprop
+from OCC.Core.BRepMesh import BRepMesh_IncrementalMesh
+from OCC.Core.gp import gp_Pnt, gp_Vec
+from OCC.Core.GProp import GProp_GProps
 from OCC.Core.TopAbs import (
-    TopAbs_VERTEX,
-    TopAbs_EDGE,
-    TopAbs_FACE,
-    TopAbs_WIRE,
-    TopAbs_SHELL,
-    TopAbs_SOLID,
     TopAbs_COMPOUND,
     TopAbs_COMPSOLID,
+    TopAbs_EDGE,
+    TopAbs_FACE,
+    TopAbs_SHELL,
+    TopAbs_SOLID,
+    TopAbs_VERTEX,
+    TopAbs_WIRE,
 )
-from OCC.Core.BRepGProp import brepgprop
-from OCC.Core.GProp import GProp_GProps
-from OCC.Core.BRepMesh import BRepMesh_IncrementalMesh
-from OCC.Core.Bnd import Bnd_Box
-from OCC.Core.BRepBndLib import brepbndlib
+from OCC.Core.TopExp import TopExp_Explorer, topexp
 from OCC.Core.TopoDS import TopoDS_Shape
-from OCC.Core.gp import gp_Pnt, gp_Vec
-from OCC.Core.TopLoc import TopLoc_Location
-from OCC.Core.BRep import BRep_Tool
+from OCC.Core.TopTools import TopTools_IndexedMapOfShape
 
 if TYPE_CHECKING:
-    from .vertex import Vertex
     from .edge import Edge
     from .face import Face
-    from .wire import Wire
     from .shell import Shell
     from .solid import Solid
+    from .vertex import Vertex
+    from .wire import Wire
 
 
 class TopologyUtils:
@@ -256,7 +255,7 @@ class TopologyUtils:
             explorer = BRepTools_WireExplorer(self.wire)
 
             while explorer.More():
-                edge = explorer.Current()
+                explorer.Current()
                 # Get the current vertex for this edge
                 vertex = explorer.CurrentVertex()
                 vertices.append(vertex)
@@ -297,8 +296,9 @@ class VertexContainerMixin:
             Iterator of Vertex objects
         """
         # Import inside method to avoid circular imports
-        from .vertex import Vertex
         from OCC.Core.TopTools import TopTools_IndexedMapOfShape
+
+        from .vertex import Vertex
 
         # Use TopTools_IndexedMapOfShape for deduplication
         vertex_map = TopTools_IndexedMapOfShape()
@@ -319,7 +319,6 @@ class VertexContainerMixin:
             List of Vertex objects
         """
         # Import inside method to avoid circular imports
-        from .vertex import Vertex
 
         # Use edge's topological methods to get boundary vertices
         return [edge.start_vertex(), edge.end_vertex()]
@@ -367,8 +366,8 @@ class VertexContainerMixin:
             A new shape with closed edges split into multiple segments
         """
         try:
-            from OCC.Core.ShapeUpgrade import ShapeUpgrade_ShapeDivideAngle
             from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_Copy
+            from OCC.Core.ShapeUpgrade import ShapeUpgrade_ShapeDivideAngle
 
             # Create a copy of the shape to work on
             copy_maker = BRepBuilderAPI_Copy(self.topods_shape())
@@ -420,8 +419,9 @@ class EdgeContainerMixin:
             Iterator of Edge objects
         """
         # Import inside method to avoid circular imports
-        from .edge import Edge
         from OCC.Core.TopTools import TopTools_IndexedMapOfShape
+
+        from .edge import Edge
 
         # Use TopTools_IndexedMapOfShape for deduplication
         edge_map = TopTools_IndexedMapOfShape()
@@ -442,7 +442,6 @@ class EdgeContainerMixin:
             List of Vertex objects
         """
         # Import inside method to avoid circular imports
-        from .vertex import Vertex
 
         # Use edge's topological methods to get boundary vertices
         return [edge.start_vertex(), edge.end_vertex()]
@@ -488,8 +487,8 @@ class EdgeContainerMixin:
             A new shape with closed edges split into multiple segments
         """
         try:
-            from OCC.Core.ShapeUpgrade import ShapeUpgrade_ShapeDivideAngle
             from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_Copy
+            from OCC.Core.ShapeUpgrade import ShapeUpgrade_ShapeDivideAngle
 
             # Create a copy of the shape to work on
             copy_maker = BRepBuilderAPI_Copy(self.topods_shape())
@@ -541,8 +540,9 @@ class FaceContainerMixin:
             Iterator of Face objects
         """
         # Import inside method to avoid circular imports
-        from .face import Face
         from OCC.Core.TopTools import TopTools_IndexedMapOfShape
+
+        from .face import Face
 
         # Use TopTools_IndexedMapOfShape for deduplication
         face_map = TopTools_IndexedMapOfShape()
@@ -562,14 +562,9 @@ class FaceContainerMixin:
         Returns:
             List of Vertex objects
         """
-        # Import inside method to avoid circular imports
-        from .vertex import Vertex
-
-        # Use face's topological methods to get boundary vertices
-        vertices = []
-        for edge in face.edges():
-            vertices.extend(edge.vertices())
-        return vertices
+        # Return the unique vertices that bound the face. face.vertices() deduplicates
+        # via an indexed map, so shared corners are not counted once per incident edge.
+        return list(face.vertices())
 
     def edges_from_face(self, face) -> List["Edge"]:
         """
@@ -594,14 +589,9 @@ class FaceContainerMixin:
         Returns:
             List of Wire objects
         """
-        # Import inside method to avoid circular imports
-        from .wire import Wire
-
-        # Use face's topological methods to get boundary wires
-        wires = []
-        for wire in face.wires():
-            wires.append(Wire(wire))
-        return wires
+        # face.wires() already yields deduplicated pyocc Wire objects, so return them
+        # directly (re-wrapping a Wire would fail its TopoDS_Wire type check).
+        return list(face.wires())
 
     def find_closest_face_slow(self, datum) -> Optional[Tuple]:
         """
@@ -642,8 +632,10 @@ class FaceContainerMixin:
             A new shape with closed faces split into multiple segments
         """
         try:
-            from OCC.Core.ShapeUpgrade import ShapeUpgrade_ShapeDivideClosedFaces
             from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_Copy
+            from OCC.Core.ShapeUpgrade import (
+                ShapeUpgrade_ShapeDivideClosedFaces,
+            )
 
             # Create a copy of the shape to work on
             copy_maker = BRepBuilderAPI_Copy(self.topods_shape())
@@ -694,8 +686,9 @@ class WireContainerMixin:
             Iterator of Wire objects
         """
         # Import inside method to avoid circular imports
-        from .wire import Wire
         from OCC.Core.TopTools import TopTools_IndexedMapOfShape
+
+        from .wire import Wire
 
         # Use TopTools_IndexedMapOfShape for deduplication
         wire_map = TopTools_IndexedMapOfShape()
@@ -735,8 +728,9 @@ class ShellContainerMixin:
             Iterator of Shell objects
         """
         # Import inside method to avoid circular imports
-        from .shell import Shell
         from OCC.Core.TopTools import TopTools_IndexedMapOfShape
+
+        from .shell import Shell
 
         # Use TopTools_IndexedMapOfShape for deduplication
         shell_map = TopTools_IndexedMapOfShape()
@@ -776,8 +770,9 @@ class SolidContainerMixin:
             Iterator of Solid objects
         """
         # Import inside method to avoid circular imports
-        from .solid import Solid
         from OCC.Core.TopTools import TopTools_IndexedMapOfShape
+
+        from .solid import Solid
 
         # Use TopTools_IndexedMapOfShape for deduplication
         solid_map = TopTools_IndexedMapOfShape()
@@ -867,7 +862,6 @@ class BottomUpFaceIterator:
             Dictionary with continuity information
         """
         # Import inside method to avoid circular imports
-        from .face import Face
 
         # Find faces that contain this edge
         containing_faces = self.faces_from_edge(edge)
@@ -884,7 +878,7 @@ class BottomUpFaceIterator:
 
         # Check for sharp edges (discontinuity in surface normals)
         if len(containing_faces) == 2:
-            face1, face2 = containing_faces[0], containing_faces[1]
+            _face1, _face2 = containing_faces[0], containing_faces[1]
             # Compare surface normals at the edge
             # This is a simplified check - in practice you'd need more sophisticated analysis
             continuity_info["sharp_edge"] = True  # Simplified
@@ -910,20 +904,23 @@ class BottomUpEdgeIterator:
         # Import inside method to avoid circular imports
         from .edge import Edge
 
-        # Use OpenCASCADE's topology explorer to find edges containing the vertex
-        explorer = TopExp_Explorer(self.topods_shape(), TopAbs_EDGE)  # type: ignore
+        # A raw TopExp_Explorer over a solid visits each edge once per adjacent face,
+        # so deduplicate the shape's edges via an indexed map before testing them.
+        edge_map = TopTools_IndexedMapOfShape()
+        topexp.MapShapes(self.topods_shape(), TopAbs_EDGE, edge_map)
+
+        target_vertex = vertex.topods_vertex()
         containing_edges = []
 
-        while explorer.More():
-            edge_shape = explorer.Current()
+        for i in range(1, edge_map.Size() + 1):
+            edge_shape = edge_map.FindKey(i)
             # Check if this edge contains the vertex
             edge_vertices = TopExp_Explorer(edge_shape, TopAbs_VERTEX)  # type: ignore
             while edge_vertices.More():
-                if edge_vertices.Current().IsSame(vertex.topods_vertex()):
+                if edge_vertices.Current().IsSame(target_vertex):
                     containing_edges.append(Edge(edge_shape))
                     break
                 edge_vertices.Next()
-            explorer.Next()
 
         return containing_edges
 
@@ -1245,7 +1242,7 @@ class TriangulatorMixin:
         """
         from OCC.Core.TopAbs import TopAbs_FACE
         from OCC.Core.TopExp import TopExp_Explorer
-        from OCC.Core.Poly import Poly_Triangulation
+        from OCC.Core.TopoDS import topods
 
         # First triangulate all faces
         self.triangulate_all_faces(linear_deflection, angular_deflection)
@@ -1260,42 +1257,53 @@ class TriangulatorMixin:
         vertex_offset = 0
 
         while explorer.More():
-            face_shape = explorer.Current()
+            face_shape = topods.Face(explorer.Current())
 
-            # Get triangulation for this face
-            triangulation = Poly_Triangulation()
-            if triangulation.IsNull():
+            # Get the face's stored triangulation (OCC 7.6+ API). BRep_Tool.Triangulation
+            # returns None when the face has no mesh rather than a null handle.
+            location = face_shape.Location()
+            triangulation = BRep_Tool.Triangulation(face_shape, location)
+            if triangulation is None:
                 explorer.Next()
                 continue
 
-            # Get vertices and triangles from triangulation
-            vertices = triangulation.Nodes()
-            triangles = triangulation.Triangles()
+            transform = location.Transformation()
+            is_identity = location.IsIdentity()
+            num_nodes = triangulation.NbNodes()
 
-            # Add vertices to global list
-            for i in range(1, vertices.Length() + 1):
-                vertex = vertices.Value(i)
-                all_vertices.append([vertex.X(), vertex.Y(), vertex.Z()])
+            # Add this face's nodes to the global vertex list, applying the face location
+            face_vertices = []
+            for i in range(1, num_nodes + 1):
+                node = triangulation.Node(i)
+                if not is_identity:
+                    node = node.Transformed(transform)
+                coords = [node.X(), node.Y(), node.Z()]
+                face_vertices.append(coords)
+                all_vertices.append(coords)
 
-            # Add triangles to global list (adjust indices for global vertex list)
-            for i in range(1, triangles.Length() + 1):
-                triangle = triangles.Value(i)
-                # Convert to 0-based indexing and adjust for global vertex list
-                global_triangle = [
-                    triangle.Value(1) - 1 + vertex_offset,
-                    triangle.Value(2) - 1 + vertex_offset,
-                    triangle.Value(3) - 1 + vertex_offset,
-                ]
-                all_triangles.append(global_triangle)
+            # Add this face's triangles (0-based indices offset into the global vertex list)
+            for i in range(1, triangulation.NbTriangles() + 1):
+                n1, n2, n3 = triangulation.Triangle(i).Get()
+                all_triangles.append(
+                    [
+                        n1 - 1 + vertex_offset,
+                        n2 - 1 + vertex_offset,
+                        n3 - 1 + vertex_offset,
+                    ]
+                )
 
-            # Add normals if requested
-            if return_normals:
-                normals = triangulation.Normals()
-                for i in range(1, normals.Length() + 1):
-                    normal = normals.Value(i)
-                    all_normals.append([normal.X(), normal.Y(), normal.Z()])
+                # One unit outward normal per triangle, from its corner nodes
+                if return_normals:
+                    v1 = np.array(face_vertices[n1 - 1])
+                    v2 = np.array(face_vertices[n2 - 1])
+                    v3 = np.array(face_vertices[n3 - 1])
+                    normal = np.cross(v2 - v1, v3 - v1)
+                    norm = np.linalg.norm(normal)
+                    if norm > 0:
+                        normal = normal / norm
+                    all_normals.append(normal.tolist())
 
-            vertex_offset += vertices.Length()
+            vertex_offset += num_nodes
             explorer.Next()
 
         # Convert to numpy arrays

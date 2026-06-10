@@ -94,3 +94,4 @@ dmypy.json
 # Logs
 logs/
 *.log
+CLAUDE.md

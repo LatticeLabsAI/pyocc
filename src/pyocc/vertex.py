@@ -5,13 +5,15 @@ This module provides the Vertex class which represents a geometric point in 3D s
 """
 
 import numpy as np
-from OCC.Core.TopoDS import TopoDS_Vertex, TopoDS_Shape
-from OCC.Core.BRep import BRep_Tool, BRep_Builder
-from OCC.Core.gp import gp_Pnt
+from OCC.Core.BRep import BRep_Builder, BRep_Tool
 from OCC.Core.BRepExtrema import BRepExtrema_DistShapeShape
+from OCC.Core.gp import gp_Pnt
+from OCC.Core.TopoDS import TopoDS_Vertex
+
+from .shape import Shape
 
 
-class Vertex:
+class Vertex(Shape):
     """
     A vertex (point) in 3D space.
 
@@ -121,13 +123,13 @@ class Vertex:
             datum: Point to find closest point to (numpy array or list)
 
         Returns:
-            Dictionary containing:
-            - point: Point on vertex (same as vertex point)
-            - parameter: None (no parameter for vertex)
-            - distance: Distance to the vertex point
+            Tuple of (point, parameter, distance):
+            - point: numpy array [x, y, z] of the vertex location
+            - parameter: None (a vertex has no parameter)
+            - distance: distance from datum to the vertex point
         """
         point = self.point()
         if point is None or len(point) != 3:
             raise ValueError(f"Vertex point is invalid or not 3D: {point}")
         dist = np.linalg.norm(np.array(datum) - point)
-        return {"point": point.tolist(), "parameter": None, "distance": dist}
+        return point, None, dist

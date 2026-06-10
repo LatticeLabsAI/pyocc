@@ -1,18 +1,15 @@
 """
 Tests for the uvgrid module.
 """
-import unittest
-import numpy as np
-import os
-import tempfile
-from OCC.Core.TopoDS import TopoDS_Face
-from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakeSphere, BRepPrimAPI_MakeCylinder
-from OCC.Core.gp import gp_Pnt, gp_Dir, gp_Ax2
 
-from pyocc.face import Face
+import unittest
+
+import numpy as np
+from OCC.Core.BRepPrimAPI import BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakeSphere
+from OCC.Core.gp import gp_Ax2, gp_Dir, gp_Pnt
+
 from pyocc.solid import Solid
-from pyocc.edge import Edge
-from pyocc.uvgrid import uvgrid, ugrid, uvgrid_points, uvgrid_normals, ugrid_points, ugrid_tangents
+from pyocc.uvgrid import ugrid, ugrid_points, ugrid_tangents, uvgrid, uvgrid_normals, uvgrid_points
 
 
 class UVGridTest(unittest.TestCase):
@@ -27,7 +24,9 @@ class UVGridTest(unittest.TestCase):
         self.sphere_face = list(solid.faces())[0]  # Get the first face
 
         # Create a cylinder for testing
-        cylinder_maker = BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1)), 5.0, 20.0)
+        cylinder_maker = BRepPrimAPI_MakeCylinder(
+            gp_Ax2(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1)), 5.0, 20.0
+        )
         cylinder_maker.Build()
         solid = Solid(cylinder_maker.Solid())
         self.cylinder_face = list(solid.faces())[0]  # Get the lateral face
@@ -94,6 +93,7 @@ class UVGridTest(unittest.TestCase):
         self.assertEqual(points_array.shape[0], u_array.shape[0])
         self.assertEqual(points_array.shape, (15, 3))
         self.assertEqual(u_array.shape, (15,))
+
     def test_different_face_types(self):
         """Test UV grid generation on different face types."""
         # Test on cylinder face
@@ -105,7 +105,7 @@ class UVGridTest(unittest.TestCase):
             for j in range(10):
                 point = points_grid[i, j]
                 if not np.allclose(point, [0.0, 0.0, 0.0]):  # Skip default points
-                    radius = np.sqrt(point[0]**2 + point[1]**2)
+                    radius = np.sqrt(point[0] ** 2 + point[1] ** 2)
                     self.assertAlmostEqual(radius, 5.0, places=1)
 
     def test_grid_resolutions(self):
@@ -180,5 +180,5 @@ class UVGridTest(unittest.TestCase):
             pass
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

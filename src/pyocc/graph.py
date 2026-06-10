@@ -4,25 +4,27 @@ Topological graph analysis for pyocc.
 This module converts CAD topology into NetworkX graphs for advanced analysis,
 including face adjacency and vertex adjacency graphs.
 """
-import numpy as np
-from typing import Dict, List, Tuple, Optional, Any, Union
-import logging
 
 try:
     import networkx as nx
+
     HAS_NETWORKX = True
 except ImportError:
     HAS_NETWORKX = False
     nx = None
 
-from OCC.Core.TopTools import TopTools_IndexedDataMapOfShapeListOfShape, TopTools_ListIteratorOfListOfShape
-from OCC.Core.TopExp import TopExp_Explorer, topexp
 from OCC.Core.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_VERTEX
+from OCC.Core.TopExp import TopExp_Explorer, topexp
 from OCC.Core.TopoDS import topods
+from OCC.Core.TopTools import (
+    TopTools_IndexedDataMapOfShapeListOfShape,
+    TopTools_ListIteratorOfListOfShape,
+)
 
 
 class TopologyGraphError(Exception):
     """Exception raised for topology graph operations."""
+
     pass
 
 
@@ -30,8 +32,7 @@ def _require_networkx():
     """Check if NetworkX is available and raise an error if not."""
     if not HAS_NETWORKX:
         raise ImportError(
-            "NetworkX is required for graph analysis. "
-            "Install it with: pip install networkx"
+            "NetworkX is required for graph analysis. " "Install it with: pip install networkx"
         )
 
 
@@ -62,12 +63,7 @@ def face_adjacency(shape):
 
         # Create mapping from edges to adjacent faces using new API
         edge_face_map = TopTools_IndexedDataMapOfShapeListOfShape()
-        topexp.MapShapesAndAncestors(
-            occ_shape,
-            TopAbs_EDGE,
-            TopAbs_FACE,
-            edge_face_map
-        )
+        topexp.MapShapesAndAncestors(occ_shape, TopAbs_EDGE, TopAbs_FACE, edge_face_map)
 
         # Collect all faces and assign indices
         face_explorer = TopExp_Explorer(occ_shape, TopAbs_FACE)
@@ -80,6 +76,7 @@ def face_adjacency(shape):
 
             # Import Face class here to avoid circular imports
             from pyocc.face import Face
+
             face_obj = Face(topods.Face(face_shape))
             faces.append(face_obj)
             face_to_index[face_shape] = face_index
@@ -115,6 +112,7 @@ def face_adjacency(shape):
 
                         # Import Edge class here to avoid circular imports
                         from pyocc.edge import Edge
+
                         edge_obj = Edge(topods.Edge(edge_shape))
 
                         # Calculate edge continuity if possible
@@ -123,17 +121,12 @@ def face_adjacency(shape):
                             face1_obj = faces[face1_idx]
                             face2_obj = faces[face2_idx]
                             continuity = edge_obj.continuity(face1_obj, face2_obj)
-                        except:
+                        except Exception:
                             pass
 
                         # Add edge to graph with attributes
-                        graph.add_edge(
-                            face1_idx,
-                            face2_idx,
-                            edge=edge_obj,
-                            continuity=continuity
-                        )
-            except:
+                        graph.add_edge(face1_idx, face2_idx, edge=edge_obj, continuity=continuity)
+            except Exception:
                 # Skip this edge if we can't process it
                 continue
 
@@ -186,6 +179,7 @@ def vertex_adjacency(shape):
 
             # Import Vertex class here to avoid circular imports
             from pyocc.vertex import Vertex
+
             vertex_obj = Vertex(topods.Vertex(vertex_shape))
             vertices.append(vertex_obj)
             vertex_to_index[vertex_shape] = vertex_index
@@ -226,14 +220,11 @@ def vertex_adjacency(shape):
                 if not graph.has_edge(vertex1_idx, vertex2_idx):
                     # Import Edge class here to avoid circular imports
                     from pyocc.edge import Edge
+
                     edge_obj = Edge(topods.Edge(edge_shape))
 
                     # Add edge to graph
-                    graph.add_edge(
-                        vertex1_idx,
-                        vertex2_idx,
-                        edge=edge_obj
-                    )
+                    graph.add_edge(vertex1_idx, vertex2_idx, edge=edge_obj)
 
             edge_explorer.Next()
 
@@ -273,12 +264,12 @@ def analyze_connectivity(graph, node_attribute="face"):
     avg_degree = sum(node_degrees.values()) / len(node_degrees) if node_degrees else 0
 
     return {
-        'connected_components': components,
-        'num_components': num_components,
-        'largest_component_size': largest_component_size,
-        'is_connected': is_connected,
-        'node_degrees': node_degrees,
-        'avg_degree': avg_degree
+        "connected_components": components,
+        "num_components": num_components,
+        "largest_component_size": largest_component_size,
+        "is_connected": is_connected,
+        "node_degrees": node_degrees,
+        "avg_degree": avg_degree,
     }
 
 
@@ -344,9 +335,9 @@ def find_vertex_valence_anomalies(vertex_graph, expected_valence=4):
             low_valence.append(vertex_idx)
 
     return {
-        'high_valence': high_valence,
-        'low_valence': low_valence,
-        'valence_distribution': valence_distribution
+        "high_valence": high_valence,
+        "low_valence": low_valence,
+        "valence_distribution": valence_distribution,
     }
 
 
@@ -367,7 +358,7 @@ def get_shared_edge(face_graph, face1_index, face2_index):
     """Get the edge shared between two adjacent faces."""
     _require_networkx()
     if face_graph.has_edge(face1_index, face2_index):
-        return face_graph[face1_index][face2_index].get('edge')
+        return face_graph[face1_index][face2_index].get("edge")
     return None
 
 
@@ -443,7 +434,7 @@ class TopologyGraph:
         try:
             return nx.shortest_path_length(self.graph, start_node, end_node)
         except nx.NetworkXNoPath:
-            return float('inf')
+            return float("inf")
 
     def clustering_coefficient(self):
         """Calculate average clustering coefficient."""
@@ -509,14 +500,14 @@ class FaceAdjacencyGraph(TopologyGraph):
         """Get all face objects from the graph."""
         faces = []
         for node_id in self.graph.nodes():
-            face = self.graph.nodes[node_id].get('face')
+            face = self.graph.nodes[node_id].get("face")
             if face is not None:
                 faces.append(face)
         return faces
 
     def get_face(self, node_id):
         """Get face object for a given node ID."""
-        return self.graph.nodes[node_id].get('face')
+        return self.graph.nodes[node_id].get("face")
 
     def get_face_neighbors(self, face_index):
         """
@@ -576,14 +567,14 @@ class VertexAdjacencyGraph(TopologyGraph):
         """Get all vertex objects from the graph."""
         vertices = []
         for node_id in self.graph.nodes():
-            vertex = self.graph.nodes[node_id].get('vertex')
+            vertex = self.graph.nodes[node_id].get("vertex")
             if vertex is not None:
                 vertices.append(vertex)
         return vertices
 
     def get_vertex(self, node_id):
         """Get vertex object for a given node ID."""
-        return self.graph.nodes[node_id].get('vertex')
+        return self.graph.nodes[node_id].get("vertex")
 
     def get_vertex_neighbors(self, vertex_index):
         """

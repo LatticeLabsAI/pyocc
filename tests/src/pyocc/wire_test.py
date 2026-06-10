@@ -1,16 +1,17 @@
 """
 Tests for the wire.py module containing Wire implementation.
 """
-import unittest
-import numpy as np
-from OCC.Core.TopoDS import TopoDS_Wire
-from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeWire, BRepBuilderAPI_MakeEdge
-from OCC.Core.gp import gp_Pnt, gp_Circ, gp_XOY
-from OCC.Core.GC import GC_MakeSegment
 
-from pyocc.wire import Wire
+import unittest
+
+import numpy as np
+from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeWire
+from OCC.Core.GC import GC_MakeSegment
+from OCC.Core.gp import gp_Pnt
+
 from pyocc.edge import Edge
 from pyocc.solid import Solid
+from pyocc.wire import Wire
 
 
 class WireTest(unittest.TestCase):
@@ -87,11 +88,11 @@ class WireTest(unittest.TestCase):
         """Test point and tangent calculation."""
         # We'll test this using the closed wire which is more interesting
         # Get the midpoint of each segment
-        params = [0.0, 1/3, 2/3]
+        params = [0.0, 1 / 3, 2 / 3]
         expected_points = [
             [0, 0, 0],  # Start point
             [10, 0, 0],  # Second vertex
-            [5, 10, 0]   # Third vertex
+            [5, 10, 0],  # Third vertex
         ]
 
         for i, param in enumerate(params):
@@ -134,5 +135,5 @@ class WireTest(unittest.TestCase):
         self.assertTrue("closed" in str(self.closed_wire))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

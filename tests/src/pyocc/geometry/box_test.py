@@ -1,8 +1,11 @@
 """
 Test suite for the Box class.
 """
+
 import unittest
+
 import numpy as np
+
 from pyocc.geometry.box import Box
 from pyocc.geometry.interval import Interval
 
@@ -37,7 +40,7 @@ class BoxTest(unittest.TestCase):
             [1.0, 0.0, 0.0],
             [0.0, 2.0, 0.0],
             [0.0, 0.0, 3.0],
-            [0.5, 1.5, 2.5]
+            [0.5, 1.5, 2.5],
         ]
 
         box = Box.from_points(points)
@@ -75,7 +78,7 @@ class BoxTest(unittest.TestCase):
         self.assertEqual(box.volume(), 3.0 * 4.0 * 5.0)
 
         # Test surface area
-        self.assertEqual(box.surface_area(), 2.0 * (3.0*4.0 + 3.0*5.0 + 4.0*5.0))
+        self.assertEqual(box.surface_area(), 2.0 * (3.0 * 4.0 + 3.0 * 5.0 + 4.0 * 5.0))
 
         # Test intervals
         self.assertEqual(box.x_interval().a, 1.0)
@@ -90,16 +93,18 @@ class BoxTest(unittest.TestCase):
         box = Box(np.array([1.0, 2.0, 3.0]), np.array([4.0, 5.0, 6.0]))
         corners = box.corners()
 
-        expected_corners = np.array([
-            [1.0, 2.0, 3.0],  # min corner
-            [4.0, 2.0, 3.0],
-            [4.0, 5.0, 3.0],
-            [1.0, 5.0, 3.0],
-            [1.0, 2.0, 6.0],
-            [4.0, 2.0, 6.0],
-            [4.0, 5.0, 6.0],  # max corner
-            [1.0, 5.0, 6.0]
-        ])
+        expected_corners = np.array(
+            [
+                [1.0, 2.0, 3.0],  # min corner
+                [4.0, 2.0, 3.0],
+                [4.0, 5.0, 3.0],
+                [1.0, 5.0, 3.0],
+                [1.0, 2.0, 6.0],
+                [4.0, 2.0, 6.0],
+                [4.0, 5.0, 6.0],  # max corner
+                [1.0, 5.0, 6.0],
+            ]
+        )
 
         np.testing.assert_array_equal(corners, expected_corners)
 
@@ -156,16 +161,24 @@ class BoxTest(unittest.TestCase):
         self.assertTrue(box.contains_box(box))  # box contains itself
 
         # Test boxes that stick out
-        self.assertFalse(box.contains_box(Box(np.array([0.5, 3.0, 4.0]), np.array([3.0, 4.0, 5.0]))))
-        self.assertFalse(box.contains_box(Box(np.array([2.0, 3.0, 4.0]), np.array([4.5, 4.0, 5.0]))))
+        self.assertFalse(
+            box.contains_box(Box(np.array([0.5, 3.0, 4.0]), np.array([3.0, 4.0, 5.0])))
+        )
+        self.assertFalse(
+            box.contains_box(Box(np.array([2.0, 3.0, 4.0]), np.array([4.5, 4.0, 5.0])))
+        )
 
     def test_intersects(self):
         """Test box intersection detection."""
         box = Box(np.array([1.0, 2.0, 3.0]), np.array([4.0, 5.0, 6.0]))
 
         # Test boxes that intersect
-        self.assertTrue(box.intersects(Box(np.array([0.0, 1.0, 2.0]), np.array([2.0, 3.0, 4.0]))))  # overlap
-        self.assertTrue(box.intersects(Box(np.array([2.0, 3.0, 4.0]), np.array([3.0, 4.0, 5.0]))))  # contained
+        self.assertTrue(
+            box.intersects(Box(np.array([0.0, 1.0, 2.0]), np.array([2.0, 3.0, 4.0])))
+        )  # overlap
+        self.assertTrue(
+            box.intersects(Box(np.array([2.0, 3.0, 4.0]), np.array([3.0, 4.0, 5.0])))
+        )  # contained
         self.assertTrue(box.intersects(box))  # self-intersection
 
         # Test boxes that don't intersect
@@ -216,7 +229,9 @@ class BoxTest(unittest.TestCase):
 
         # Point outside box
         self.assertEqual(box.distance_to_point([0.0, 2.0, 3.0]), 1.0)  # 1 unit away in x
-        self.assertEqual(box.distance_to_point([0.0, 0.0, 0.0]), np.sqrt(1**2 + 2**2 + 3**2))  # diagonal distance
+        self.assertEqual(
+            box.distance_to_point([0.0, 0.0, 0.0]), np.sqrt(1**2 + 2**2 + 3**2)
+        )  # diagonal distance
 
     def test_string_representation(self):
         """Test string representation of box."""
@@ -243,5 +258,5 @@ class BoxTest(unittest.TestCase):
         self.assertEqual(invalid1, invalid2)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

@@ -1,10 +1,13 @@
 """
 Test cases for the EntityMapper system.
 """
+
 import unittest
+
 import numpy as np
-from pyocc.solid import Solid
+
 from pyocc.entity_mapper import EntityMapper
+from pyocc.solid import Solid
 
 
 class TestEntityMapper(unittest.TestCase):
@@ -248,5 +251,5 @@ class TestEntityMapper(unittest.TestCase):
         self.assertEqual(color, "red")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

@@ -6,36 +6,35 @@ triangle meshes that can be used by external visualization libraries or for
 geometric analysis.
 """
 
-import numpy as np
-from typing import Tuple, List, Optional, Dict, Any
 import logging
+from typing import Any, Dict, List, Optional, Tuple
+
+import numpy as np
+from OCC.Core.BRep import BRep_Tool
+from OCC.Core.BRepMesh import BRepMesh_IncrementalMesh
+from OCC.Core.TopAbs import TopAbs_EDGE, TopAbs_FACE
+from OCC.Core.TopExp import TopExp_Explorer
+from OCC.Core.TopoDS import topods
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-from OCC.Core.BRep import BRep_Tool
-from OCC.Core.TopExp import TopExp_Explorer
-from OCC.Core.TopAbs import TopAbs_FACE, TopAbs_EDGE, TopAbs_VERTEX, TopAbs_ShapeEnum
-from OCC.Core.BRepMesh import BRepMesh_IncrementalMesh
-from OCC.Core.Poly import Poly_Triangulation
-from OCC.Core.gp import gp_Pnt
-from OCC.Core.BRepBuilderAPI import BRepBuilderAPI_MakeVertex, BRepBuilderAPI_MakeEdge
-from OCC.Core.Geom import Geom_CartesianPoint
-from OCC.Core.TopoDS import topods
-
 
 class MeshExtractionError(Exception):
     """Exception raised during mesh extraction"""
+
     pass
 
 
-def extract_mesh_from_shape(shape,
-                           linear_deflection: float = 0.1,
-                           angular_deflection: float = 0.1,
-                           relative: bool = False,
-                           return_normals: bool = False,
-                           merge_vertices: bool = True) -> Tuple[np.ndarray, np.ndarray, Optional[np.ndarray]]:
+def extract_mesh_from_shape(
+    shape,
+    linear_deflection: float = 0.1,
+    angular_deflection: float = 0.1,
+    relative: bool = False,
+    return_normals: bool = False,
+    merge_vertices: bool = True,
+) -> Tuple[np.ndarray, np.ndarray, Optional[np.ndarray]]:
     """
     Extract triangular mesh from an OpenCASCADE shape.
 
@@ -131,7 +130,7 @@ def _extract_mesh_data(shape) -> Tuple[List, List, List]:
                 face_indices = [
                     n1 - 1 + vertex_offset,
                     n2 - 1 + vertex_offset,
-                    n3 - 1 + vertex_offset
+                    n3 - 1 + vertex_offset,
                 ]
                 faces.append(face_indices)
 
@@ -143,7 +142,9 @@ def _extract_mesh_data(shape) -> Tuple[List, List, List]:
                     normal = _compute_triangle_normal(v1, v2, v3)
                     face_normals.append(normal)
                 else:
-                    raise MeshExtractionError("Face has insufficient vertices for normal computation")
+                    raise MeshExtractionError(
+                        "Face has insufficient vertices for normal computation"
+                    )
 
             vertex_offset += triangulation.NbNodes()
 
@@ -152,7 +153,9 @@ def _extract_mesh_data(shape) -> Tuple[List, List, List]:
     if face_count == 0:
         raise MeshExtractionError("No faces found in shape")
 
-    logger.debug(f"Processed {face_count} faces, extracted {len(vertices)} vertices and {len(faces)} triangles")
+    logger.debug(
+        f"Processed {face_count} faces, extracted {len(vertices)} vertices and {len(faces)} triangles"
+    )
     return vertices, faces, face_normals
 
 
@@ -192,8 +195,9 @@ def _compute_face_normals(vertices: np.ndarray, faces: np.ndarray) -> np.ndarray
     return np.array(normals, dtype=np.float32)
 
 
-def _merge_duplicate_vertices(vertices: np.ndarray, faces: np.ndarray,
-                             tolerance: float = 1e-6) -> Tuple[np.ndarray, np.ndarray]:
+def _merge_duplicate_vertices(
+    vertices: np.ndarray, faces: np.ndarray, tolerance: float = 1e-6
+) -> Tuple[np.ndarray, np.ndarray]:
     """Merge duplicate vertices and update face indices"""
     # Find unique vertices
     unique_vertices = []
@@ -226,8 +230,7 @@ def _merge_duplicate_vertices(vertices: np.ndarray, faces: np.ndarray,
     return merged_vertices, merged_faces
 
 
-def extract_wireframe_from_shape(shape,
-                                sample_points: int = 50) -> Tuple[np.ndarray, np.ndarray]:
+def extract_wireframe_from_shape(shape, sample_points: int = 50) -> Tuple[np.ndarray, np.ndarray]:
     """
     Extract wireframe (edges) from an OpenCASCADE shape.
 
@@ -276,7 +279,6 @@ def extract_wireframe_from_shape(shape,
 def _sample_edge_points(edge, num_points: int) -> List:
     """Sample points along an edge"""
     from OCC.Core.BRepAdaptor import BRepAdaptor_Curve
-    from OCC.Core.GCPnts import GCPnts_UniformAbscissa
 
     # Create curve adaptor
     curve_adaptor = BRepAdaptor_Curve(edge)
@@ -336,22 +338,22 @@ def mesh_statistics(vertices: np.ndarray, faces: np.ndarray) -> Dict[str, Any]:
         Dictionary with mesh statistics
     """
     stats: Dict[str, Any] = {
-        'num_vertices': len(vertices),
-        'num_faces': len(faces),
-        'num_edges': len(faces) * 3 // 2,  # Approximate for closed meshes
+        "num_vertices": len(vertices),
+        "num_faces": len(faces),
+        "num_edges": len(faces) * 3 // 2,  # Approximate for closed meshes
     }
 
     # Compute bounding box
     min_coords = np.min(vertices, axis=0)
     max_coords = np.max(vertices, axis=0)
-    stats['bounding_box'] = {
-        'min': min_coords.tolist(),
-        'max': max_coords.tolist(),
-        'size': (max_coords - min_coords).tolist()
+    stats["bounding_box"] = {
+        "min": min_coords.tolist(),
+        "max": max_coords.tolist(),
+        "size": (max_coords - min_coords).tolist(),
     }
 
     # Compute center
-    stats['center'] = np.mean(vertices, axis=0).tolist()
+    stats["center"] = np.mean(vertices, axis=0).tolist()
 
     # Compute approximate surface area
     total_area = 0.0
@@ -368,7 +370,7 @@ def mesh_statistics(vertices: np.ndarray, faces: np.ndarray) -> Dict[str, Any]:
             area = 0.5 * np.linalg.norm(cross)
             total_area += area
 
-    stats['surface_area'] = total_area
+    stats["surface_area"] = total_area
 
     # Compute edge lengths
     edge_lengths = []
@@ -380,18 +382,18 @@ def mesh_statistics(vertices: np.ndarray, faces: np.ndarray) -> Dict[str, Any]:
             edge_lengths.append(length)
 
     if edge_lengths:
-        stats['edge_lengths'] = {
-            'min': float(np.min(edge_lengths)),
-            'max': float(np.max(edge_lengths)),
-            'mean': float(np.mean(edge_lengths)),
-            'std': float(np.std(edge_lengths))
+        stats["edge_lengths"] = {
+            "min": float(np.min(edge_lengths)),
+            "max": float(np.max(edge_lengths)),
+            "mean": float(np.mean(edge_lengths)),
+            "std": float(np.std(edge_lengths)),
         }
 
     return stats
 
 
 # Convenience functions for easy integration
-def shape_to_mesh(shape, quality='medium', return_normals=False):
+def shape_to_mesh(shape, quality="medium", return_normals=False):
     """
     Convert OCC shape to mesh with predefined quality settings.
 
@@ -404,26 +406,28 @@ def shape_to_mesh(shape, quality='medium', return_normals=False):
         Mesh data as tuple
     """
     quality_settings = {
-        'low': {'linear_deflection': 0.5, 'angular_deflection': 0.5},
-        'medium': {'linear_deflection': 0.1, 'angular_deflection': 0.1},
-        'high': {'linear_deflection': 0.05, 'angular_deflection': 0.05},
-        'ultra': {'linear_deflection': 0.01, 'angular_deflection': 0.01}
+        "low": {"linear_deflection": 0.5, "angular_deflection": 0.5},
+        "medium": {"linear_deflection": 0.1, "angular_deflection": 0.1},
+        "high": {"linear_deflection": 0.05, "angular_deflection": 0.05},
+        "ultra": {"linear_deflection": 0.01, "angular_deflection": 0.01},
     }
 
     if quality not in quality_settings:
-        raise ValueError(f"Invalid quality setting: {quality}. Must be one of {list(quality_settings.keys())}")
+        raise ValueError(
+            f"Invalid quality setting: {quality}. Must be one of {list(quality_settings.keys())}"
+        )
 
     settings = quality_settings[quality]
 
     return extract_mesh_from_shape(
         shape,
-        linear_deflection=settings['linear_deflection'],
-        angular_deflection=settings['angular_deflection'],
-        return_normals=return_normals
+        linear_deflection=settings["linear_deflection"],
+        angular_deflection=settings["angular_deflection"],
+        return_normals=return_normals,
     )
 
 
-def shape_to_wireframe(shape, quality='medium'):
+def shape_to_wireframe(shape, quality="medium"):
     """
     Convert OCC shape to wireframe with predefined quality settings.
 
@@ -434,15 +438,12 @@ def shape_to_wireframe(shape, quality='medium'):
     Returns:
         Wireframe data as tuple
     """
-    quality_settings = {
-        'low': 20,
-        'medium': 50,
-        'high': 100,
-        'ultra': 200
-    }
+    quality_settings = {"low": 20, "medium": 50, "high": 100, "ultra": 200}
 
     if quality not in quality_settings:
-        raise ValueError(f"Invalid quality setting: {quality}. Must be one of {list(quality_settings.keys())}")
+        raise ValueError(
+            f"Invalid quality setting: {quality}. Must be one of {list(quality_settings.keys())}"
+        )
 
     sample_points = quality_settings[quality]
 

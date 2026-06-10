@@ -1,26 +1,29 @@
 """
 Test cases for geometry utilities.
 """
+
 import unittest
+
 import numpy as np
+
 from pyocc.geometry.geom_utils import (
-    normalize_vector,
+    barycentric_coordinates,
+    compute_triangle_area,
+    compute_triangle_normal,
+    create_rotation_matrix,
+    create_scale_matrix,
+    create_translation_matrix,
     cross_product,
     dot_product,
-    vector_angle,
+    normalize_vector,
     point_distance,
+    point_in_triangle,
     point_line_distance,
     point_plane_distance,
     project_point_to_line,
     project_point_to_plane,
-    create_rotation_matrix,
-    create_translation_matrix,
-    create_scale_matrix,
     transform_points,
-    compute_triangle_normal,
-    compute_triangle_area,
-    point_in_triangle,
-    barycentric_coordinates
+    vector_angle,
 )
 
 
@@ -60,7 +63,7 @@ class TestGeomUtils(unittest.TestCase):
         v1 = np.array([1.0, 2.0, 3.0])
         v2 = np.array([4.0, 5.0, 6.0])
         dot = dot_product(v1, v2)
-        expected = 1*4 + 2*5 + 3*6  # 32
+        expected = 1 * 4 + 2 * 5 + 3 * 6  # 32
         self.assertAlmostEqual(dot, expected)
 
     def test_vector_angle(self):
@@ -164,11 +167,7 @@ class TestGeomUtils(unittest.TestCase):
 
     def test_transform_points(self):
         """Test point transformation with matrices."""
-        points = np.array([
-            [1.0, 0.0, 0.0],
-            [0.0, 1.0, 0.0],
-            [0.0, 0.0, 1.0]
-        ])
+        points = np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]])
 
         # Test translation
         translation = np.array([1.0, 2.0, 3.0])
@@ -232,7 +231,7 @@ class TestGeomUtils(unittest.TestCase):
         centroid = (v1 + v2 + v3) / 3.0
         bary_coords = barycentric_coordinates(centroid, v1, v2, v3)
 
-        expected = np.array([1.0/3.0, 1.0/3.0, 1.0/3.0])
+        expected = np.array([1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0])
         np.testing.assert_array_almost_equal(bary_coords, expected, decimal=10)
 
         # Test that coordinates sum to 1
@@ -286,14 +285,13 @@ class TestGeomUtils(unittest.TestCase):
         points = np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
 
         # Combine rotation and translation
-        rotation = create_rotation_matrix(np.array([0.0, 0.0, 1.0]), np.pi/2)
+        rotation = create_rotation_matrix(np.array([0.0, 0.0, 1.0]), np.pi / 2)
         translation = create_translation_matrix(np.array([1.0, 2.0, 3.0]))
 
         # Create homogeneous transformation matrix
-        combined = translation @ np.vstack([
-            np.hstack([rotation, np.zeros((3, 1))]),
-            np.array([0, 0, 0, 1])
-        ])
+        combined = translation @ np.vstack(
+            [np.hstack([rotation, np.zeros((3, 1))]), np.array([0, 0, 0, 1])]
+        )
 
         transformed = transform_points(points, combined)
 
@@ -302,5 +300,5 @@ class TestGeomUtils(unittest.TestCase):
         np.testing.assert_array_almost_equal(transformed[0], expected_first)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

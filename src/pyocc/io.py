@@ -4,28 +4,33 @@ File I/O operations for pyocc.
 This module provides comprehensive file import/export functionality for various
 CAD file formats including STEP, IGES, STL, and native OCC formats.
 """
+
 import logging
 from pathlib import Path
-from typing import List, Union, Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, List, Optional, Union
 
 if TYPE_CHECKING:
     from .shape import Shape
+
+from OCC.Core.BRep import BRep_Builder
+from OCC.Core.BRepMesh import BRepMesh_IncrementalMesh
+from OCC.Core.IFSelect import IFSelect_RetDone
+from OCC.Core.IGESControl import IGESControl_Writer
+from OCC.Core.Interface import Interface_Static_SetCVal
+from OCC.Core.STEPControl import STEPControl_AsIs, STEPControl_Writer
+from OCC.Core.StlAPI import StlAPI_Reader, StlAPI_Writer
+from OCC.Core.TopoDS import TopoDS_Compound, TopoDS_Shape
+from OCC.Extend.DataExchange import read_iges_file, read_step_file
+
 from .compound import Compound
 
-from OCC.Core.STEPControl import STEPControl_Reader, STEPControl_Writer, STEPControl_AsIs
-from OCC.Core.IGESControl import IGESControl_Reader, IGESControl_Writer
-from OCC.Core.StlAPI import StlAPI_Reader, StlAPI_Writer
-from OCC.Core.IFSelect import IFSelect_RetDone
-from OCC.Core.Interface import Interface_Static_SetCVal
-from OCC.Core.BRepTools import BRepTools_ShapeSet
-from OCC.Core.BRep import BRep_Builder
-from OCC.Core.TopoDS import TopoDS_Compound, TopoDS_Shape
-from OCC.Core.BRepMesh import BRepMesh_IncrementalMesh
-from OCC.Extend.DataExchange import read_step_file, read_iges_file
 
-
-def save_step(shapes: Union['Shape', List['Shape']], filename: Union[str, Path],
-              schema: str = "AP203", verbosity: bool = False) -> bool:
+def save_step(
+    shapes: Union["Shape", List["Shape"]],
+    filename: Union[str, Path],
+    schema: str = "AP203",
+    verbosity: bool = False,
+) -> bool:
     """
     Save shapes to a STEP file.
 
@@ -73,7 +78,7 @@ def save_step(shapes: Union['Shape', List['Shape']], filename: Union[str, Path],
         return False
 
 
-def load_step(filename: Union[str, Path], verbosity: bool = False) -> Optional['Compound']:
+def load_step(filename: Union[str, Path], verbosity: bool = False) -> Optional["Compound"]:
     """
     Load shapes from a STEP file.
 
@@ -85,7 +90,9 @@ def load_step(filename: Union[str, Path], verbosity: bool = False) -> Optional['
         Compound containing all loaded shapes, or None if failed
     """
     try:
-        from .compound import Compound  # Lazy import to avoid circular dependency
+        from .compound import (
+            Compound,  # Lazy import to avoid circular dependency
+        )
 
         shp = read_step_file(str(filename), as_compound=True, verbosity=verbosity)
         if shp is None:
@@ -107,8 +114,9 @@ def load_step(filename: Union[str, Path], verbosity: bool = False) -> Optional['
         return None
 
 
-def save_iges(shapes: Union['Shape', List['Shape']], filename: Union[str, Path],
-              verbosity: bool = False) -> bool:
+def save_iges(
+    shapes: Union["Shape", List["Shape"]], filename: Union[str, Path], verbosity: bool = False
+) -> bool:
     """
     Save shapes to an IGES file.
 
@@ -157,7 +165,7 @@ def save_iges(shapes: Union['Shape', List['Shape']], filename: Union[str, Path],
         return False
 
 
-def load_iges(filename: Union[str, Path], verbosity: bool = False) -> Optional['Compound']:
+def load_iges(filename: Union[str, Path], verbosity: bool = False) -> Optional["Compound"]:
     """
     Load shapes from an IGES file.
 
@@ -169,7 +177,9 @@ def load_iges(filename: Union[str, Path], verbosity: bool = False) -> Optional['
         Compound containing all loaded shapes, or None if failed
     """
     try:
-        from .compound import Compound  # Lazy import to avoid circular dependency
+        from .compound import (
+            Compound,  # Lazy import to avoid circular dependency
+        )
 
         shp = read_iges_file(str(filename), verbosity=verbosity)
         if shp is None:
@@ -191,9 +201,14 @@ def load_iges(filename: Union[str, Path], verbosity: bool = False) -> Optional['
         return None
 
 
-def save_stl(shape: 'Shape', filename: Union[str, Path],
-             linear_deflection: float = 0.1, angular_deflection: float = 0.1,
-             ascii_mode: bool = False, verbosity: bool = False) -> bool:
+def save_stl(
+    shape: "Shape",
+    filename: Union[str, Path],
+    linear_deflection: float = 0.1,
+    angular_deflection: float = 0.1,
+    ascii_mode: bool = False,
+    verbosity: bool = False,
+) -> bool:
     """
     Save shape to an STL file (triangle mesh format).
 
@@ -210,8 +225,9 @@ def save_stl(shape: 'Shape', filename: Union[str, Path],
     """
     try:
         # Generate triangle mesh first
-        mesh = BRepMesh_IncrementalMesh(shape.topods_shape(), linear_deflection,
-                                       False, angular_deflection)
+        mesh = BRepMesh_IncrementalMesh(
+            shape.topods_shape(), linear_deflection, False, angular_deflection
+        )
         mesh.Perform()
 
         if not mesh.IsDone():
@@ -240,7 +256,7 @@ def save_stl(shape: 'Shape', filename: Union[str, Path],
         return False
 
 
-def load_stl(filename: Union[str, Path], verbosity: bool = False) -> Optional['Shape']:
+def load_stl(filename: Union[str, Path], verbosity: bool = False) -> Optional["Shape"]:
     """
     Load shape from an STL file.
 
@@ -279,8 +295,9 @@ def load_stl(filename: Union[str, Path], verbosity: bool = False) -> Optional['S
         return None
 
 
-def save_brep(shapes: Union['Shape', List['Shape']], filename: Union[str, Path],
-              verbosity: bool = False) -> bool:
+def save_brep(
+    shapes: Union["Shape", List["Shape"]], filename: Union[str, Path], verbosity: bool = False
+) -> bool:
     """
     Save shapes to native OCC .brep format (fast binary format).
 
@@ -311,6 +328,7 @@ def save_brep(shapes: Union['Shape', List['Shape']], filename: Union[str, Path],
 
         # Use BRepTools to write
         from OCC.Core.BRepTools import breptools_Write
+
         success = breptools_Write(target_shape, str(filename))
 
         if verbosity:
@@ -327,7 +345,7 @@ def save_brep(shapes: Union['Shape', List['Shape']], filename: Union[str, Path],
         return False
 
 
-def load_brep(filename: Union[str, Path], verbosity: bool = False) -> Optional['Shape']:
+def load_brep(filename: Union[str, Path], verbosity: bool = False) -> Optional["Shape"]:
     """
     Load shape from native OCC .brep format.
 
@@ -339,11 +357,12 @@ def load_brep(filename: Union[str, Path], verbosity: bool = False) -> Optional['
         Shape object, or None if failed
     """
     try:
-        from .shape import Shape  # Lazy import to avoid circular dependency
+        from OCC.Core.BRep import BRep_Builder
 
         # Use BRepTools to read
         from OCC.Core.BRepTools import breptools_Read
-        from OCC.Core.BRep import BRep_Builder
+
+        from .shape import Shape  # Lazy import to avoid circular dependency
 
         shape = TopoDS_Shape()
         builder = BRep_Builder()
@@ -367,8 +386,12 @@ def load_brep(filename: Union[str, Path], verbosity: bool = False) -> Optional['
 
 
 # Utility functions for automatic format detection
-def save_file(shapes: Union['Shape', List['Shape']], filename: Union[str, Path],
-              verbosity: bool = False, **kwargs) -> bool:
+def save_file(
+    shapes: Union["Shape", List["Shape"]],
+    filename: Union[str, Path],
+    verbosity: bool = False,
+    **kwargs,
+) -> bool:
     """
     Save shapes to file with automatic format detection based on extension.
 
@@ -384,23 +407,23 @@ def save_file(shapes: Union['Shape', List['Shape']], filename: Union[str, Path],
     filename = Path(filename)
     extension = filename.suffix.lower()
 
-    if extension in ['.stp', '.step']:
+    if extension in [".stp", ".step"]:
         return save_step(shapes, filename, verbosity=verbosity, **kwargs)
-    elif extension in ['.igs', '.iges']:
+    elif extension in [".igs", ".iges"]:
         return save_iges(shapes, filename, verbosity=verbosity, **kwargs)
-    elif extension == '.stl':
+    elif extension == ".stl":
         if isinstance(shapes, list):
             if len(shapes) != 1:
                 raise ValueError("STL format supports only single shapes")
             shapes = shapes[0]
         return save_stl(shapes, filename, verbosity=verbosity, **kwargs)
-    elif extension == '.brep':
+    elif extension == ".brep":
         return save_brep(shapes, filename, verbosity=verbosity, **kwargs)
     else:
         raise ValueError(f"Unsupported file format: {extension}")
 
 
-def load_file(filename: Union[str, Path], verbosity: bool = False) -> Optional['Shape']:
+def load_file(filename: Union[str, Path], verbosity: bool = False) -> Optional["Shape"]:
     """
     Load shapes from file with automatic format detection based on extension.
 
@@ -414,13 +437,13 @@ def load_file(filename: Union[str, Path], verbosity: bool = False) -> Optional['
     filename = Path(filename)
     extension = filename.suffix.lower()
 
-    if extension in ['.stp', '.step']:
+    if extension in [".stp", ".step"]:
         return load_step(filename, verbosity=verbosity)
-    elif extension in ['.igs', '.iges']:
+    elif extension in [".igs", ".iges"]:
         return load_iges(filename, verbosity=verbosity)
-    elif extension == '.stl':
+    elif extension == ".stl":
         return load_stl(filename, verbosity=verbosity)
-    elif extension == '.brep':
+    elif extension == ".brep":
         return load_brep(filename, verbosity=verbosity)
     else:
         raise ValueError(f"Unsupported file format: {extension}")
@@ -428,9 +451,14 @@ def load_file(filename: Union[str, Path], verbosity: bool = False) -> Optional['
 
 # Export summary functions for convenience
 __all__ = [
-    'save_step', 'load_step',
-    'save_iges', 'load_iges',
-    'save_stl', 'load_stl',
-    'save_brep', 'load_brep',
-    'save_file', 'load_file'
+    "save_step",
+    "load_step",
+    "save_iges",
+    "load_iges",
+    "save_stl",
+    "load_stl",
+    "save_brep",
+    "load_brep",
+    "save_file",
+    "load_file",
 ]

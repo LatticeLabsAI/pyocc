@@ -7,10 +7,10 @@ and various display modes.
 """
 
 from datetime import datetime
-from typing import Any, Callable, List, Optional, Tuple, Union
+from typing import Any, List, Optional, Tuple
 
 import numpy as np
-from OCC.Core.AIS import AIS_Line, AIS_Point, AIS_Shaded, AIS_WireFrame, AIS_Axis
+from OCC.Core.AIS import AIS_Line, AIS_Point, AIS_Shaded, AIS_WireFrame
 from OCC.Core.Aspect import (
     Aspect_TOL_DASH,
     Aspect_TOL_DOT,
@@ -24,41 +24,33 @@ from OCC.Core.Aspect import (
     Aspect_TypeOfLine,
     Aspect_TypeOfMarker,
 )
-from OCC.Core.Graphic3d import Graphic3d_TOSM_VERTEX, Graphic3d_TOSM_FACET, Graphic3d_TOSM_FRAGMENT
-from OCC.Core.gp import gp_Ax1, gp_Dir, gp_Pnt
 from OCC.Core.Geom import Geom_CartesianPoint, Geom_Line
+from OCC.Core.gp import gp_Dir, gp_Pnt
+from OCC.Core.Graphic3d import Graphic3d_TOSM_FACET, Graphic3d_TOSM_FRAGMENT, Graphic3d_TOSM_VERTEX
 from OCC.Core.Prs3d import Prs3d_LineAspect, Prs3d_PointAspect
 from OCC.Core.Quantity import Quantity_Color, Quantity_TOC_RGB, Quantity_TypeOfColor
-from OCC.Core.TopAbs import (
-    TopAbs_EDGE,
-    TopAbs_FACE,
-    TopAbs_SHELL,
-    TopAbs_SOLID,
-    TopAbs_VERTEX,
-)
+from OCC.Core.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_SHELL, TopAbs_SOLID, TopAbs_VERTEX
 from OCC.Core.TopoDS import (
+    TopoDS_Compound,
     TopoDS_Edge,
     TopoDS_Face,
     TopoDS_Shell,
     TopoDS_Solid,
     TopoDS_Vertex,
-    TopoDS_Compound,
 )
 from OCC.Core.V3d import V3d_DirectionalLight
+from OCC.Display.OCCViewer import Viewer3d, get_color_from_name
 from OCC.Display.SimpleGui import init_display
-from OCC.Display.OCCViewer import get_color_from_name
-from OCC.Display.OCCViewer import Viewer3d
 
 # Import pyocc shapes
 try:
+    from pyocc.compound import Compound
     from pyocc.edge import Edge
     from pyocc.face import Face
-    from pyocc.wire import Wire
+    from pyocc.geometry import geom_utils
+    from pyocc.shell import Shell
     from pyocc.solid import Solid
     from pyocc.vertex import Vertex
-    from pyocc.compound import Compound
-    from pyocc.shell import Shell
-    from pyocc.geometry import geom_utils
 except ImportError:
     # Fallback for when pyocc modules aren't available
     pass
@@ -118,9 +110,9 @@ class _BaseViewer:
         """
         self._validate_display()
         assert self._display is not None  # Type guard for linter
-        
+
         # Convert pyocc shapes to TopoDS shapes
-        if hasattr(shape, 'topods_shape'):
+        if hasattr(shape, "topods_shape"):
             shape = shape.topods_shape()
 
         if color and not isinstance(color, (str, tuple)):
@@ -128,7 +120,10 @@ class _BaseViewer:
         if isinstance(color, (tuple, list)):
             assert len(color) == 3, "Expected a 3-tuple/list when color is specified as RGB"
             color = Quantity_Color(
-                float(color[0]), float(color[1]), float(color[2]), Quantity_TypeOfColor(Quantity_TOC_RGB)
+                float(color[0]),
+                float(color[1]),
+                float(color[2]),
+                Quantity_TypeOfColor(Quantity_TOC_RGB),
             )
         return self._display.DisplayShape(
             shape, update=update, color=color, transparency=transparency
@@ -162,7 +157,7 @@ class _BaseViewer:
         """
         self._validate_display()
         assert self._display is not None  # Type guard for linter
-        
+
         if color is None:
             color = (0, 0, 0)
         if marker == "point":
@@ -183,13 +178,18 @@ class _BaseViewer:
         point_entities = []
         for idx in range(pts.shape[0]):
             if isinstance(color, tuple):
-                quantity_color = Quantity_Color(color[0], color[1], color[2], Quantity_TypeOfColor(Quantity_TOC_RGB))
+                quantity_color = Quantity_Color(
+                    color[0], color[1], color[2], Quantity_TypeOfColor(Quantity_TOC_RGB)
+                )
             elif isinstance(color, np.ndarray):
                 assert (
                     pts.shape[0] == color.shape[0]
                 ), "pts and color must match in size (#points x 3)"
                 quantity_color = Quantity_Color(
-                    color[idx, 0], color[idx, 1], color[idx, 2], Quantity_TypeOfColor(Quantity_TOC_RGB)
+                    color[idx, 0],
+                    color[idx, 1],
+                    color[idx, 2],
+                    Quantity_TypeOfColor(Quantity_TOC_RGB),
                 )
             elif isinstance(color, str):
                 quantity_color = get_color_from_name(color)
@@ -204,7 +204,12 @@ class _BaseViewer:
         return point_entities
 
     def display_lines(
-        self, origins, directions, color=None, thickness=1, style="solid",
+        self,
+        origins,
+        directions,
+        color=None,
+        thickness=1,
+        style="solid",
     ):
         """
         Display a set of lines
@@ -218,7 +223,7 @@ class _BaseViewer:
         """
         self._validate_display()
         assert self._display is not None  # Type guard for linter
-        
+
         if color is None:
             color = (0, 0, 0)
         if style == "solid":
@@ -239,23 +244,30 @@ class _BaseViewer:
         line_entities = []
         for idx in range(origins.shape[0]):
             if isinstance(color, tuple):
-                quantity_color = Quantity_Color(color[0], color[1], color[2], Quantity_TypeOfColor(Quantity_TOC_RGB))
+                quantity_color = Quantity_Color(
+                    color[0], color[1], color[2], Quantity_TypeOfColor(Quantity_TOC_RGB)
+                )
             elif isinstance(color, np.ndarray):
                 assert (
                     origins.shape[0] == color.shape[0]
                 ), "origins and color must match in size (#lines x 3)"
                 quantity_color = Quantity_Color(
-                    color[idx, 0], color[idx, 1], color[idx, 2], Quantity_TypeOfColor(Quantity_TOC_RGB)
+                    color[idx, 0],
+                    color[idx, 1],
+                    color[idx, 2],
+                    Quantity_TypeOfColor(Quantity_TOC_RGB),
                 )
             elif isinstance(color, str):
                 quantity_color = get_color_from_name(color)
             start_pnt = gp_Pnt(origins[idx, 0], origins[idx, 1], origins[idx, 2])
-            end_pnt = gp_Pnt(
+            gp_Pnt(
                 origins[idx, 0] + directions[idx, 0],
                 origins[idx, 1] + directions[idx, 1],
                 origins[idx, 2] + directions[idx, 2],
             )
-            geom_line = Geom_Line(start_pnt, gp_Dir(directions[idx, 0], directions[idx, 1], directions[idx, 2]))
+            geom_line = Geom_Line(
+                start_pnt, gp_Dir(directions[idx, 0], directions[idx, 1], directions[idx, 2])
+            )
             ais_line = AIS_Line(geom_line)
             attr = ais_line.Attributes()
             asp = Prs3d_LineAspect(quantity_color, line_type, thickness)
@@ -502,6 +514,72 @@ class _BaseViewer:
         self._display.Viewer.AddLight(dir_light)
         self._display.Viewer.SetLightOn()
 
+    def add_ambient_light(self, intensity=0.3):
+        """
+        Add an ambient light to the scene.
+
+        Args:
+            intensity (float, optional): Light intensity. Defaults to 0.3.
+        """
+        self._validate_display()
+        assert self._display is not None  # Type guard for linter
+        from OCC.Core.V3d import V3d_AmbientLight
+
+        ambient = V3d_AmbientLight()
+        ambient.SetIntensity(intensity)
+        self._display.Viewer.AddLight(ambient)
+        self._display.Viewer.SetLightOn()
+
+    def clear_lights(self):
+        """Turn off all currently active lights in the scene."""
+        self._validate_display()
+        assert self._display is not None  # Type guard for linter
+        self._display.Viewer.SetLightOff()
+
+    def clear_scene(self):
+        """Erase all displayed shapes from the scene."""
+        self._validate_display()
+        assert self._display is not None  # Type guard for linter
+        self._display.EraseAll()
+
+    def set_view_direction(self, direction):
+        """
+        Set the camera projection direction.
+
+        Args:
+            direction (gp_Dir): Direction the camera looks along.
+        """
+        self._validate_display()
+        assert self._display is not None  # Type guard for linter
+        self._display.View.SetProj(direction.X(), direction.Y(), direction.Z())
+
+    def set_view_orientation(self, orientation):
+        """
+        Set a standard view orientation.
+
+        Args:
+            orientation (V3d_TypeOfOrientation): A predefined orientation.
+        """
+        self._validate_display()
+        assert self._display is not None  # Type guard for linter
+        self._display.View.SetProj(orientation)
+
+    def set_camera(self, eye, target, up):
+        """
+        Position the camera explicitly.
+
+        Args:
+            eye: Camera position [x, y, z].
+            target: Point the camera looks at [x, y, z].
+            up: Camera up vector [x, y, z].
+        """
+        self._validate_display()
+        assert self._display is not None  # Type guard for linter
+        view = self._display.View
+        view.SetEye(float(eye[0]), float(eye[1]), float(eye[2]))
+        view.SetAt(float(target[0]), float(target[1]), float(target[2]))
+        view.SetUp(float(up[0]), float(up[1]), float(up[2]))
+
 
 class Viewer(_BaseViewer):
     """
@@ -671,6 +749,8 @@ class OffscreenRenderer(_BaseViewer):
         axes: Optional[bool] = True,
         background_top_color: Optional[List[int]] = [206, 215, 222],
         background_bottom_color: Optional[List[int]] = [128, 128, 128],
+        width: Optional[int] = None,
+        height: Optional[int] = None,
     ):
         """
         Construct the OffscreenRenderer
@@ -680,20 +760,30 @@ class OffscreenRenderer(_BaseViewer):
             axes (Optional[bool]], optional): Show arrows for coordinate axes. Defaults to True.
             background_top_color (Optional[List[int]], optional): Background color at the top. Defaults to [206, 215, 222].
             background_bottom_color (Optional[List[int]], optional): Background color at the bottom. Defaults to [128, 128, 128].
+            width (Optional[int], optional): Render width in pixels; overrides size[0] when given.
+            height (Optional[int], optional): Render height in pixels; overrides size[1] when given.
         """
         super().__init__()
+
+        # Allow width/height to be supplied instead of (or alongside) the size tuple.
+        if width is not None or height is not None:
+            base = size if size is not None else (1024, 768)
+            size = (
+                width if width is not None else base[0],
+                height if height is not None else base[1],
+            )
         try:
             self._display = Viewer3d()
             self._display.Create()
         except Exception as e:
             raise ViewerException(f"Failed to create offscreen display: {e}")
-        
+
         if self._display is None:
             raise ViewerException("Offscreen display creation failed")
-        
+
         if size is None:
             raise ViewerException("Size parameter cannot be None")
-            
+
         if axes:
             self.show_axes()
         else:

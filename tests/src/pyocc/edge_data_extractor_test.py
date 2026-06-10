@@ -4,17 +4,13 @@ Test suite for EdgeDataExtractor functionality.
 This module provides comprehensive tests for the EdgeDataExtractor class,
 including convexity analysis, geometric data sampling, and edge analysis.
 """
-import pytest
+
 import numpy as np
-import sys
-import os
+import pytest
 
-# Add src to path for imports
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', '..', 'src'))
-
-from pyocc.solid import Solid
 from pyocc.edge import Edge
-from pyocc.edge_data_extractor import EdgeDataExtractor, EdgeConvexity
+from pyocc.edge_data_extractor import EdgeConvexity, EdgeDataExtractor
+from pyocc.solid import Solid
 
 
 class TestEdgeDataExtractor:
@@ -38,7 +34,7 @@ class TestEdgeDataExtractor:
         assert extractor.edge == self.test_edge
         assert extractor.solid == self.box
         assert extractor._adjacent_faces is None  # Should be lazy loaded
-        assert extractor._curve_adaptor is None   # Should be lazy loaded
+        assert extractor._curve_adaptor is None  # Should be lazy loaded
 
     def test_constructor_without_solid(self):
         """Test EdgeDataExtractor constructor without solid context."""
@@ -75,8 +71,12 @@ class TestEdgeDataExtractor:
 
         # Should return a valid EdgeConvexity enum value
         assert isinstance(convexity, EdgeConvexity)
-        assert convexity in [EdgeConvexity.CONVEX, EdgeConvexity.CONCAVE,
-                           EdgeConvexity.SMOOTH, EdgeConvexity.UNDEFINED]
+        assert convexity in [
+            EdgeConvexity.CONVEX,
+            EdgeConvexity.CONCAVE,
+            EdgeConvexity.SMOOTH,
+            EdgeConvexity.UNDEFINED,
+        ]
 
     def test_classify_convexity_without_solid(self):
         """Test convexity classification without solid context."""
@@ -92,22 +92,22 @@ class TestEdgeDataExtractor:
         data = extractor.sample_geometric_data(num_samples=5)
 
         # Check required keys
-        assert 'points' in data
-        assert 'tangents' in data
-        assert 'parameters' in data
-        assert 'convexity' in data
+        assert "points" in data
+        assert "tangents" in data
+        assert "parameters" in data
+        assert "convexity" in data
 
         # Check data shapes
-        assert data['points'].shape == (5, 3)
-        assert data['tangents'].shape == (5, 3)
-        assert data['parameters'].shape == (5,)
+        assert data["points"].shape == (5, 3)
+        assert data["tangents"].shape == (5, 3)
+        assert data["parameters"].shape == (5,)
 
         # Check parameter range
-        assert np.allclose(data['parameters'], np.linspace(0, 1, 5))
+        assert np.allclose(data["parameters"], np.linspace(0, 1, 5))
 
         # Check that points and tangents are valid
-        assert np.all(np.isfinite(data['points']))
-        assert np.all(np.isfinite(data['tangents']))
+        assert np.all(np.isfinite(data["points"]))
+        assert np.all(np.isfinite(data["tangents"]))
 
     def test_sample_geometric_data_different_sample_counts(self):
         """Test geometric data sampling with different sample counts."""
@@ -116,9 +116,9 @@ class TestEdgeDataExtractor:
         for num_samples in [1, 3, 10, 20]:
             data = extractor.sample_geometric_data(num_samples=num_samples)
 
-            assert data['points'].shape == (num_samples, 3)
-            assert data['tangents'].shape == (num_samples, 3)
-            assert data['parameters'].shape == (num_samples,)
+            assert data["points"].shape == (num_samples, 3)
+            assert data["tangents"].shape == (num_samples, 3)
+            assert data["parameters"].shape == (num_samples,)
 
     def test_sample_geometric_data_line_properties(self):
         """Test geometric data sampling for a line edge with known properties."""
@@ -130,11 +130,11 @@ class TestEdgeDataExtractor:
 
         # Check that points are along the line
         expected_points = np.array([[0, 0, 0], [0.5, 0.5, 0.5], [1, 1, 1]])
-        assert np.allclose(data['points'], expected_points, atol=1e-10)
+        assert np.allclose(data["points"], expected_points, atol=1e-10)
 
         # Check that tangents are normalized and point in the right direction
         expected_tangent = np.array([1, 1, 1]) / np.sqrt(3)
-        for tangent in data['tangents']:
+        for tangent in data["tangents"]:
             assert np.allclose(tangent, expected_tangent, atol=1e-10)
 
     def test_curvature_analysis(self):
@@ -143,19 +143,19 @@ class TestEdgeDataExtractor:
         curvature_data = extractor.get_curvature_analysis(num_samples=5)
 
         # Check required keys
-        assert 'parameters' in curvature_data
-        assert 'curvatures' in curvature_data
-        assert 'max_curvature' in curvature_data
-        assert 'min_curvature' in curvature_data
+        assert "parameters" in curvature_data
+        assert "curvatures" in curvature_data
+        assert "max_curvature" in curvature_data
+        assert "min_curvature" in curvature_data
 
         # Check data shapes
-        assert curvature_data['parameters'].shape == (5,)
-        assert curvature_data['curvatures'].shape == (5,)
+        assert curvature_data["parameters"].shape == (5,)
+        assert curvature_data["curvatures"].shape == (5,)
 
         # Check that curvatures are valid numbers
-        assert np.all(np.isfinite(curvature_data['curvatures']))
-        assert isinstance(curvature_data['max_curvature'], (int, float))
-        assert isinstance(curvature_data['min_curvature'], (int, float))
+        assert np.all(np.isfinite(curvature_data["curvatures"]))
+        assert isinstance(curvature_data["max_curvature"], (int, float))
+        assert isinstance(curvature_data["min_curvature"], (int, float))
 
     def test_curvature_analysis_line(self):
         """Test curvature analysis for a straight line (should be zero)."""
@@ -163,9 +163,9 @@ class TestEdgeDataExtractor:
         curvature_data = extractor.get_curvature_analysis(num_samples=3)
 
         # Line should have zero curvature everywhere
-        assert np.allclose(curvature_data['curvatures'], 0.0, atol=1e-10)
-        assert abs(curvature_data['max_curvature']) < 1e-10
-        assert abs(curvature_data['min_curvature']) < 1e-10
+        assert np.allclose(curvature_data["curvatures"], 0.0, atol=1e-10)
+        assert abs(curvature_data["max_curvature"]) < 1e-10
+        assert abs(curvature_data["min_curvature"]) < 1e-10
 
     def test_is_sharp_edge(self):
         """Test sharp edge detection."""
@@ -215,8 +215,8 @@ class TestEdgeDataExtractor:
 
         # This should not raise an exception even if projection fails
         data = extractor.sample_geometric_data(num_samples=3)
-        assert 'points' in data
-        assert 'tangents' in data
+        assert "points" in data
+        assert "tangents" in data
 
     def test_edge_convexity_enum_values(self):
         """Test that EdgeConvexity enum has expected values."""
@@ -234,9 +234,9 @@ class TestEdgeDataExtractor:
         data2 = extractor.sample_geometric_data(num_samples=5)
 
         # Results should be identical
-        assert np.allclose(data1['points'], data2['points'])
-        assert np.allclose(data1['tangents'], data2['tangents'])
-        assert np.allclose(data1['parameters'], data2['parameters'])
+        assert np.allclose(data1["points"], data2["points"])
+        assert np.allclose(data1["tangents"], data2["tangents"])
+        assert np.allclose(data1["parameters"], data2["parameters"])
 
     def test_empty_face_normals_fallback(self):
         """Test that face normals fall back gracefully when computation fails."""
@@ -244,8 +244,8 @@ class TestEdgeDataExtractor:
         data = extractor.sample_geometric_data(num_samples=3)
 
         # Without adjacent faces, there should be no face normals
-        assert 'normals_face1' not in data
-        assert 'normals_face2' not in data
+        assert "normals_face1" not in data
+        assert "normals_face2" not in data
 
     @pytest.mark.parametrize("num_samples", [1, 2, 5, 10])
     def test_sample_count_parametrized(self, num_samples):
@@ -253,13 +253,17 @@ class TestEdgeDataExtractor:
         extractor = EdgeDataExtractor(self.standalone_edge)
         data = extractor.sample_geometric_data(num_samples=num_samples)
 
-        assert data['points'].shape[0] == num_samples
-        assert data['tangents'].shape[0] == num_samples
-        assert data['parameters'].shape[0] == num_samples
+        assert data["points"].shape[0] == num_samples
+        assert data["tangents"].shape[0] == num_samples
+        assert data["parameters"].shape[0] == num_samples
 
 
 class TestEdgeDataExtractorIntegration:
     """Integration tests for EdgeDataExtractor with different edge types."""
+
+    def setup_method(self):
+        """Create a standalone edge fixture shared by the integration tests."""
+        self.standalone_edge = Edge.make_line_from_points([0, 0, 0], [1, 1, 1])
 
     def test_with_circle_edge(self):
         """Test EdgeDataExtractor with a circular edge."""
@@ -279,10 +283,10 @@ class TestEdgeDataExtractorIntegration:
             data = extractor.sample_geometric_data(num_samples=8)
 
             # Check that we get valid data
-            assert data['points'].shape == (8, 3)
-            assert data['tangents'].shape == (8, 3)
-            assert np.all(np.isfinite(data['points']))
-            assert np.all(np.isfinite(data['tangents']))
+            assert data["points"].shape == (8, 3)
+            assert data["tangents"].shape == (8, 3)
+            assert np.all(np.isfinite(data["points"]))
+            assert np.all(np.isfinite(data["tangents"]))
 
     def test_with_sphere_edges(self):
         """Test EdgeDataExtractor with sphere edges."""
@@ -295,8 +299,8 @@ class TestEdgeDataExtractorIntegration:
 
             # Should not crash even with complex geometry
             data = extractor.sample_geometric_data(num_samples=5)
-            assert 'points' in data
-            assert 'tangents' in data
+            assert "points" in data
+            assert "tangents" in data
 
     def test_performance_with_many_samples(self):
         """Test performance with a large number of samples."""
@@ -304,8 +308,8 @@ class TestEdgeDataExtractorIntegration:
 
         # This should complete in reasonable time
         data = extractor.sample_geometric_data(num_samples=100)
-        assert data['points'].shape == (100, 3)
-        assert data['tangents'].shape == (100, 3)
+        assert data["points"].shape == (100, 3)
+        assert data["tangents"].shape == (100, 3)
 
 
 # Fixtures for shared test data
@@ -330,8 +334,8 @@ def test_with_simple_fixtures(simple_box, simple_edge):
     data1 = extractor_with_solid.sample_geometric_data(num_samples=3)
     data2 = extractor_standalone.sample_geometric_data(num_samples=3)
 
-    assert data1['points'].shape == (3, 3)
-    assert data2['points'].shape == (3, 3)
+    assert data1["points"].shape == (3, 3)
+    assert data2["points"].shape == (3, 3)
 
 
 if __name__ == "__main__":

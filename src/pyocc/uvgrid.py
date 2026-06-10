@@ -4,9 +4,11 @@ UV Grid implementation for pyocc.
 This module provides functions for creating parametric UV grids on faces and edges,
 following a similar approach to occwl but adapted for pyocc.
 """
+
 import numpy as np
-from .face import Face
+
 from .edge import Edge
+from .face import Face
 
 
 def _uvgrid_reverse_u(grid):
@@ -56,7 +58,7 @@ def uvgrid(face, num_u=10, num_v=10, uvs=False, method="point", reverse_order_wi
             if uvs:
                 return None, uv_values
             return None
-    except:
+    except Exception:
         # Can't get a surface for this face
         if uvs:
             return None, uv_values
@@ -73,7 +75,7 @@ def uvgrid(face, num_u=10, num_v=10, uvs=False, method="point", reverse_order_wi
             try:
                 val = fn(uv)
                 uvgrid_data.append(val)
-            except:
+            except Exception:
                 # If evaluation fails, append None or a default value
                 if method == "point":
                     uvgrid_data.append(np.array([0.0, 0.0, 0.0]))
@@ -90,7 +92,7 @@ def uvgrid(face, num_u=10, num_v=10, uvs=False, method="point", reverse_order_wi
             if face.reversed():
                 uvgrid_array = _uvgrid_reverse_u(uvgrid_array)
                 uv_values = _uvgrid_reverse_u(uv_values)
-        except:
+        except Exception:
             # If we can't determine if face is reversed, continue without reversal
             pass
 
@@ -129,7 +131,7 @@ def ugrid(edge, num_u=10, us=False, method="point", reverse_order_with_edge=True
             if us:
                 return None, u_values
             return None
-    except:
+    except Exception:
         # Can't get a curve for this edge
         if us:
             return None, u_values
@@ -149,7 +151,7 @@ def ugrid(edge, num_u=10, us=False, method="point", reverse_order_with_edge=True
         try:
             val = fn(u)
             ugrid_data.append(val)
-        except:
+        except Exception:
             # If evaluation fails, append None or a default value
             if method == "point":
                 ugrid_data.append(np.array([0.0, 0.0, 0.0]))
@@ -166,7 +168,7 @@ def ugrid(edge, num_u=10, us=False, method="point", reverse_order_with_edge=True
             if edge.reversed():
                 ugrid_array = _ugrid_reverse_u(ugrid_array)
                 u_values = u_values[::-1]
-        except:
+        except Exception:
             # If we can't determine if edge is reversed, continue without reversal
             pass
 
@@ -235,3 +237,112 @@ def ugrid_tangents(edge, num_u=10, **kwargs):
         np.ndarray: 1D array of tangent vectors [num_u, 3]
     """
     return ugrid(edge, num_u, method="tangent", **kwargs)
+
+
+class UniformGrid:
+    """
+    A uniform UV sampling grid over a face's parameter domain.
+
+    Samples the face on a regular ``u_count`` x ``v_count`` lattice spanning the
+    face's UV bounds, and exposes the resulting points, parameters, and unit
+    normals. A count of 1 along an axis samples the midpoint of that axis.
+    """
+
+    def __init__(self, face, u_count=10, v_count=10):
+        if not isinstance(face, Face):
+            raise TypeError("Expected a Face object")
+        if u_count < 1 or v_count < 1:
+            raise ValueError("u_count and v_count must be >= 1")
+
+        self.face = face
+        self.u_count = int(u_count)
+        self.v_count = int(v_count)
+
+        u_min, u_max, v_min, v_max = face.uv_bounds()
+        self._u_params = self._sample_axis(u_min, u_max, self.u_count)
+        self._v_params = self._sample_axis(v_min, v_max, self.v_count)
+
+    @staticmethod
+    def _sample_axis(lo, hi, count):
+        """Evenly sample ``count`` parameters across [lo, hi] (midpoint if count == 1)."""
+        if count == 1:
+            return np.array([0.5 * (lo + hi)])
+        return np.linspace(lo, hi, count)
+
+    def _iter_uv(self):
+        for u in self._u_params:
+            for v in self._v_params:
+                yield float(u), float(v)
+
+    def get_parameters(self):
+        """Return ``(u_params, v_params)`` as 1D arrays of length u_count and v_count."""
+        return self._u_params, self._v_params
+
+    def get_points(self):
+        """Return a ``(u_count * v_count, 3)`` array of 3D surface points."""
+        points = [self.face.point(np.array([u, v])) for u, v in self._iter_uv()]
+        return np.asarray(points, dtype=float).reshape(-1, 3)
+
+    def get_normals(self):
+        """Return a ``(u_count * v_count, 3)`` array of unit surface normals."""
+        normals = []
+        for u, v in self._iter_uv():
+            normal = np.asarray(self.face.normal(np.array([u, v])), dtype=float)
+            length = np.linalg.norm(normal)
+            if length > 0:
+                normal = normal / length
+            normals.append(normal)
+        return np.asarray(normals, dtype=float).reshape(-1, 3)
+
+
+def sample_face_uniformly(face, num_u=10, num_v=10):
+    """
+    Uniformly sample a face on a ``num_u`` x ``num_v`` UV lattice.
+
+    Returns:
+        dict with keys:
+            'points'     -> (num_u * num_v, 3) array of 3D points
+            'normals'    -> (num_u * num_v, 3) array of unit normals
+            'parameters' -> (num_u * num_v, 2) array of [u, v] parameter pairs
+    """
+    grid = UniformGrid(face, u_count=num_u, v_count=num_v)
+    u_params, v_params = grid.get_parameters()
+    parameters = np.array([[u, v] for u in u_params for v in v_params], dtype=float)
+    return {
+        "points": grid.get_points(),
+        "normals": grid.get_normals(),
+        "parameters": parameters,
+    }
+
+
+def sample_edge_uniformly(edge, num_points=10):
+    """
+    Uniformly sample an edge at ``num_points`` parameters in ascending order.
+
+    Returns:
+        dict with keys:
+            'points'     -> (num_points, 3) array of 3D points
+            'tangents'   -> (num_points, 3) array of unit tangent vectors
+            'parameters' -> (num_points,) array of ascending curve parameters
+    """
+    if not isinstance(edge, Edge):
+        raise TypeError("Expected an Edge object")
+
+    points, parameters = ugrid(
+        edge, num_points, us=True, method="point", reverse_order_with_edge=False
+    )
+    tangents = ugrid(edge, num_points, method="tangent", reverse_order_with_edge=False)
+
+    points = np.asarray(points, dtype=float).reshape(-1, 3)
+    tangents = np.asarray(tangents, dtype=float).reshape(-1, 3)
+
+    # Normalize tangent vectors to unit length
+    lengths = np.linalg.norm(tangents, axis=1, keepdims=True)
+    lengths[lengths == 0] = 1.0
+    tangents = tangents / lengths
+
+    return {
+        "points": points,
+        "tangents": tangents,
+        "parameters": np.asarray(parameters, dtype=float),
+    }

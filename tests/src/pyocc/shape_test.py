@@ -1,13 +1,16 @@
 """
 Test cases for the Shape base class.
 """
+
 import unittest
+
 import numpy as np
-from pyocc.solid import Solid
-from pyocc.shape import Shape
-from pyocc.vertex import Vertex
+
 from pyocc.edge import Edge
 from pyocc.face import Face
+from pyocc.shape import Shape
+from pyocc.solid import Solid
+from pyocc.vertex import Vertex
 
 
 class TestShape(unittest.TestCase):
@@ -33,7 +36,7 @@ class TestShape(unittest.TestCase):
     def test_shape_hash_and_equality(self):
         """Test shape hashing and equality."""
         box1 = Solid.make_box(1.0, 2.0, 3.0)
-        box2 = Solid.make_box(1.0, 2.0, 3.0)
+        Solid.make_box(1.0, 2.0, 3.0)
 
         # Different objects should have different hashes
         # (unless they're the exact same TopoDS_Shape)
@@ -43,6 +46,7 @@ class TestShape(unittest.TestCase):
     def test_bounding_box(self):
         """Test bounding box calculation."""
         from pyocc.geometry.box import Box
+
         bbox = self.box.box()
         self.assertIsInstance(bbox, Box)
 
@@ -53,6 +57,7 @@ class TestShape(unittest.TestCase):
     def test_exact_bounding_box(self):
         """Test exact bounding box calculation."""
         from pyocc.geometry.box import Box
+
         bbox = self.box.exact_box()
         self.assertIsInstance(bbox, Box)
 
@@ -137,7 +142,7 @@ class TestShape(unittest.TestCase):
         self.assertGreater(area, 0)
 
         # Box with dimensions 1x2x3 should have surface area 2*(1*2 + 1*3 + 2*3) = 22
-        expected_area = 2 * (1*2 + 1*3 + 2*3)
+        expected_area = 2 * (1 * 2 + 1 * 3 + 2 * 3)
         self.assertAlmostEqual(area, expected_area, places=5)
 
     def test_volume_properties(self):
@@ -184,11 +189,11 @@ class TestShape(unittest.TestCase):
 
     def test_file_io(self):
         """Test file I/O operations."""
-        import tempfile
         import os
+        import tempfile
 
         # Test native OCC format
-        with tempfile.NamedTemporaryFile(suffix='.brep', delete=False) as f:
+        with tempfile.NamedTemporaryFile(suffix=".brep", delete=False) as f:
             temp_file = f.name
 
         try:
@@ -201,5 +206,5 @@ class TestShape(unittest.TestCase):
                 os.unlink(temp_file)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()
