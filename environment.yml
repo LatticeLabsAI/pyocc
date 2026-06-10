@@ -1,0 +1,38 @@
+name: pyocc
+version: 0.1.0
+description: Development environment for PythonOCC with specific dependencies.
+author: Ryan O'Boyle
+
+license: MIT
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python>=3.9
+  - pythonocc-core
+  - numpy
+  - scipy
+  - matplotlib
+  - networkx
+  - tqdm
+  - jupyter
+  - ipywidgets
+  - pyside6
+  - vtk
+  - pytest
+  - black
+  - flake8
+  - ipython
+  - pip
+  - ruff
+  - pandas
+  - numba
+  - sympy
+  - meshio
+  - rtree
+  - trimesh
+  - pillow
+  - pip:
+    - pytest-cov
+    - pytest-benchmark
+    - pykdtree

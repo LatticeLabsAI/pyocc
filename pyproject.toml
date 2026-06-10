@@ -1,0 +1,99 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyocc"
+version = "0.1.0"
+description = "Python bindings for OpenCASCADE CAD kernel"
+authors = [
+    {name = "LayerDynamics", email = "layerdynamics@proton.me"},
+    {name = "UPSLN", email = "rvo@upsln.com"},
+]
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+keywords = ["opencascade", "cad", "3d-modeling", "geometry"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
+
+dependencies = [
+    # Core CAD dependencies
+    "numpy>=1.24.0",
+    "scipy>=1.11.0",
+    
+    # Utilities
+    "structlog>=23.1.0",
+    "typing-extensions>=4.8.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-cov>=4.1.0",
+    "black>=23.0.0",
+    "isort>=5.12.0",
+    "mypy>=1.5.0",
+]
+
+test = [
+    "pytest>=7.4.0",
+    "pytest-cov>=4.1.0",
+]
+
+[project.scripts]
+pyocc = "pyocc.base:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["pyocc*"]
+
+[tool.black]
+line-length = 100
+target-version = ['py310']
+
+[tool.isort]
+profile = "black"
+line_length = 100
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v --tb=short"
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = false
+warn_unused_configs = false
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+check_untyped_defs = false
+ignore_missing_imports = false
+
+[[tool.mypy.overrides]]
+module = [
+    "OCC.*",
+    "pythonocc.*",
+    "numpy.*",
+    "scipy.*",
+]
+ignore_missing_imports = true
+
+[tool.pyright]
+pythonVersion = "3.10"
+typeCheckingMode = "off"
+reportMissingImports = false
+reportMissingTypeStubs = false
+
+[project.urls]
+Homepage = "https://github.com/layerdynamics/pyocc"
+Repository = "https://github.com/layerdynamics/pyocc"
+"Bug Tracker" = "https://github.com/layerdynamics/pyocc/issues"
